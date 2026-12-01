@@ -59,6 +59,11 @@
     .statement{font-size:clamp(20px,2.3vw,27px);line-height:1.65;letter-spacing:-.035em;font-weight:700}.statement .hl{color:var(--mint)}
     .about p.sub{color:var(--sub);margin:18px 0 0}
     .facts{display:grid;gap:15px;align-content:start}.fact{display:grid;grid-template-columns:78px 1fr;gap:12px;font-size:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}.fact:last-child{border:0;padding:0}.fact span{color:var(--muted)}
+    .career{margin-top:18px}.career h3{font-size:20px;margin:0 0 4px}.career>p{color:var(--muted);font-size:14px;margin:0 0 22px}
+    .tl{list-style:none;margin:0;padding:0;display:grid;gap:0}.tl li{display:grid;grid-template-columns:170px 1fr;gap:22px;padding:20px 0;border-top:1px solid var(--line);position:relative}.tl li:first-child{border-top:0;padding-top:0}.tl li:last-child{padding-bottom:0}
+    .tl time{font:700 13px var(--mono);color:var(--mint);line-height:1.6}.tl time small{display:block;color:var(--muted);font-weight:400;margin-top:2px}
+    .tl h4{font-size:17px;margin:0 0 2px;letter-spacing:-.02em}.tl .jobrole{color:var(--sub);font-size:14px;margin:0 0 8px}.tl ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}.tl ul li{display:block;border:0;padding:0 0 0 16px;font-size:14px;color:var(--sub);position:relative}.tl ul li::before{content:"–";position:absolute;left:0;color:var(--mint)}
+    .tl .badge-now{font-size:11px;font-weight:700;color:var(--orange);border:1px solid #ffc47666;border-radius:99px;padding:1px 8px;margin-left:8px;vertical-align:2px}
     .skills{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
     .skill h3{font-size:16px;margin:0 0 4px}.skill small{display:block;color:var(--muted);font:11px var(--mono);letter-spacing:.08em;margin-bottom:14px}
     .skill:nth-child(1) h3{color:var(--blue)}.skill:nth-child(2) h3{color:var(--mint)}.skill:nth-child(3) h3{color:var(--orange)}.skill:nth-child(4) h3{color:var(--purple)}
@@ -139,7 +144,7 @@
 
     @media (max-width:980px){.skills{grid-template-columns:repeat(2,1fr)}.pipeline{grid-template-columns:repeat(2,1fr)}.pipe::after{display:none}.ao{grid-template-columns:1fr}}
     @media (max-width:860px){.hero{grid-template-columns:1fr;gap:44px;padding:64px 0 60px}.about,.project{grid-template-columns:1fr}.p-visual{order:-1;min-height:360px}.cases{grid-template-columns:1fr}.navlinks{gap:16px;font-size:13px}}
-    @media (max-width:640px){.wrap{width:calc(100% - 32px)}.navlinks{display:none}.nav{height:58px}.lead{font-size:16px}.section{padding:70px 0}.panel{padding:22px}.p-body{padding:24px 20px 26px}.project h3{font-size:25px}.roles{grid-template-columns:1fr}.skills{grid-template-columns:1fr}.p-visual{min-height:300px;padding:20px}.code{font-size:12px;padding:18px 14px}.flow{grid-template-columns:1fr 1fr}.pipeline{grid-template-columns:1fr}.step{grid-template-columns:1fr;gap:2px}.contact{padding:52px 18px}footer{margin-top:64px}.fact{grid-template-columns:64px 1fr}}
+    @media (max-width:640px){.wrap{width:calc(100% - 32px)}.navlinks{display:none}.nav{height:58px}.lead{font-size:16px}.section{padding:70px 0}.panel{padding:22px}.p-body{padding:24px 20px 26px}.project h3{font-size:25px}.roles{grid-template-columns:1fr}.skills{grid-template-columns:1fr}.p-visual{min-height:300px;padding:20px}.code{font-size:12px;padding:18px 14px}.flow{grid-template-columns:1fr 1fr}.pipeline{grid-template-columns:1fr}.step{grid-template-columns:1fr;gap:2px}.contact{padding:52px 18px}footer{margin-top:64px}.fact{grid-template-columns:64px 1fr}.tl li{grid-template-columns:1fr;gap:6px}}
     @media print{.ao-view img{aspect-ratio:16/8!important}.head{margin-bottom:22px}.topbar,.progress,.to-top,.skip,.filters,.ao-tabs,.caret,.links button,.links .note{display:none!important}body{background:#0f1114;-webkit-print-color-adjust:exact;print-color-adjust:exact}body::before{display:none}.js .reveal{opacity:1!important;transform:none!important}.project,.panel,.case,.pipe,.window{break-inside:avoid}.section{padding:40px 0;break-before:page}.hero{break-before:avoid;padding:60px 0}footer{margin-top:40px}.project[hidden]{display:grid!important}details.star:not([open]) .star-body{display:grid}details.star summary::after{display:none}.print-url{display:block!important}}
     .print-url{display:none;margin-top:18px;font:700 14px var(--mono);color:var(--mint)}
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .reveal{opacity:1;transform:none}}
@@ -201,6 +206,25 @@
           <div class="fact"><span>자격</span><strong>정보처리산업기사 · 네트워크관리사 2급 · PC정비사 2급</strong></div>
           <div class="fact"><span>경력</span><strong>OA·전산 유지보수 등 사회 경력 (한전KPS·한수원 현장)</strong></div>
         </div>
+      </div>
+      <div class="panel career reveal" id="career">
+        <h3>경력</h3><p>개발 과정에 들어오기 전까지 OA 장비 관리·AS 현장을 중심으로 일했습니다.</p>
+        <ol class="tl">
+          <li><time>2023.05 ~ 2026.04<small>약 3년</small></time><div><h4>㈜더솔루션스</h4><p class="jobrole">과장 · 한전KPS OA 기기 관리 및 AS 서비스</p><ul>
+            <li>업무용 OA 장비의 유지보수와 장애 대응(AS)을 맡았습니다.</li>
+            <li>하드웨어 중심 업무와 함께 웹 페이지의 기본적인 유지보수도 했습니다. 내부망 로그인 오류가 날 때 화면과 서버 중 어디를 봐야 하는지 궁금해한 것이 개발을 시작한 계기입니다.</li>
+            <li>처음 보는 오류를 여러 상황에서 직접 재현해 원인을 찾았고, 해결한 뒤에는 사용자에게 전문 용어 대신 쉬운 말로 설명했습니다.</li>
+          </ul></div></li>
+          <li><time>2020.03 ~ 2022.11<small>약 2년 9개월</small></time><div><h4>㈜인우시스템</h4><p class="jobrole">과장 · 헤드헌팅</p><ul>
+            <li>구직자와 기업을 연결하는 헤드헌팅 업무를 했습니다.</li>
+          </ul></div></li>
+          <li><time>2014.04 ~ 2016.11<small>약 2년 7개월</small></time><div><h4>㈜미래씨엔씨</h4><p class="jobrole">대리 · 한수원 OA 기기 관리 및 AS 서비스</p><ul>
+            <li>한수원 현장의 OA 장비 유지보수와 AS를 담당했습니다.</li>
+          </ul></div></li>
+          <li><time>2012.10 ~ 2013.08<small>약 10개월</small></time><div><h4>㈜신지전설</h4><p class="jobrole">주임 · 전기공사업</p><ul>
+            <li>전기공사 현장 업무를 했습니다.</li>
+          </ul></div></li>
+        </ol>
       </div>
       <div class="skills">
         <div class="panel skill reveal"><h3>Frontend</h3><small>INTERFACE</small><ul class="tags"><li>JavaScript</li><li>React · Vite</li><li>HTML · CSS</li><li>PWA</li><li>MediaPipe</li><li>Three.js</li></ul><p>하우스테이 모바일 화면, 복지메이트 화면 12개 중 업로드·체크리스트 흐름, 오운홈 화면 연동</p></div>
