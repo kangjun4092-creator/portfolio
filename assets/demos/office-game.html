@@ -1,0 +1,1696 @@
+<!doctype html>
+<!-- 역할: 게임 페이지 뼈대 + 스타일. 빌드(scripts/build.mjs) 시 아래 script src들이 인라인되어 dist/game.html 한 파일이 된다 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="작은 사무실의 사장님이 되어 직원을 면접·채용하고 회사를 키우는 오피스 경영 게임">
+<title>사장님, 면접 보실 시간입니다!</title>
+<style>
+  /* ✏️ 수정 포인트: 색상 팔레트 (승인된 시안 design/mockup.html 기준) */
+  :root {
+    --cream:#FFF6E9; --paper:#FFFDF8; --ink:#3B2A24; --line:#5A3E36; --muted:#6B5850;
+    --teal:#2F6F62; --teal-d:#1E4A41; --sage:#8DB596; --terra:#D9774F; --sky:#8DB8D9; --butter:#F2C85B;
+    --terra-d:#A8502E; --pos:#2E7D4F; --neg:#B23A2A; --bg:#E3EDE2;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--ink); overflow:hidden; -webkit-tap-highlight-color:transparent;
+    word-break:keep-all; overflow-wrap:anywhere; line-break:strict; /* 한글이 단어 중간에서 끊기지 않게 */
+    font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif; font-size:15px; }
+  button, input { font:inherit; color:inherit; }
+  #app { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  #stage { position:relative; min-height:0; }
+  #office { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+
+  /* 상단 바 */
+  #hud { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:calc(env(safe-area-inset-top) + 8px) 10px 8px; }
+  .chip { background:var(--paper); border:2px solid var(--line); border-radius:999px; padding:5px 11px; font-weight:800; box-shadow:0 3px 0 var(--line); display:inline-flex; gap:6px; align-items:center; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .chip .ico { width:18px; height:18px; flex:none; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .chip small { font-weight:700; color:var(--muted); }
+  #hudCash.neg { color:var(--neg); }
+  .spacer { flex:1; }
+  #warnBar { background:#F7DCCF; color:#7E3218; border:2px solid #B5603E; border-radius:12px; padding:6px 10px; font-weight:800; width:100%; }
+
+  /* 하단 버튼 */
+  #dock { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; padding:8px 10px calc(env(safe-area-inset-bottom) + 10px); background:linear-gradient(transparent, rgba(255,246,233,.9) 30%); }
+  .dockbtn { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; min-height:60px; border:2px solid var(--line); border-radius:16px; background:var(--paper); box-shadow:0 4px 0 var(--line); font-weight:800; font-size:14px; cursor:pointer; padding:6px 4px; }
+  .dockbtn:active { transform:translateY(3px); box-shadow:0 1px 0 var(--line); }
+  .dockbtn svg { width:26px; height:26px; fill:var(--sage); stroke:var(--line); stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; }
+  #btnNext { background:var(--teal); color:#fff; box-shadow:0 4px 0 var(--teal-d); border-color:var(--teal-d); }
+  #btnNext svg { fill:none; stroke:#fff; stroke-width:2.6; }
+  .badge { position:absolute; top:-6px; right:-4px; min-width:22px; height:22px; border-radius:11px; background:var(--terra-d); color:#fff; font-style:normal; font-size:12px; line-height:18px; border:2px solid var(--paper); padding:0 5px; }
+  .badge.dot { min-width:14px; width:14px; height:14px; padding:0; }
+  body:not(.playing) #hud, body:not(.playing) #dock { visibility:hidden; }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--butter); outline-offset:2px; }
+
+  /* PC 오른쪽 패널 */
+  #side { display:none; }
+  @media (min-width:900px) {
+    #app { grid-template-columns:1fr 340px; grid-template-rows:auto 1fr auto; }
+    #hud { grid-column:1 / 3; }
+    #stage { grid-column:1; grid-row:2 / 4; }
+    #side { display:block; grid-column:2; grid-row:2; overflow:auto; padding:4px 12px 12px; }
+    #dock { grid-column:2; grid-row:3; background:none; grid-template-columns:repeat(2, 1fr); }
+    #side h3 { margin:12px 0 6px; font-size:15px; }
+    .sheet { left:auto !important; right:12px !important; width:420px !important; bottom:12px !important; border-radius:22px !important; max-height:calc(100% - 90px) !important; }
+  }
+  .kv { display:flex; justify-content:space-between; gap:8px; padding:4px 0; }
+  .kv.total { border-top:2px dashed #E3D3BE; font-weight:800; margin-top:2px; padding-top:6px; }
+  .mini em { font-style:normal; font-weight:800; color:var(--terra-d); }
+  .mini { display:flex; gap:8px; align-items:center; text-align:left; width:100%; background:var(--paper); border:2px solid #E3D3BE; border-radius:14px; padding:6px 8px; margin:4px 0; cursor:pointer; min-height:48px; }
+
+  /* 시트 */
+  #scrim { position:fixed; inset:0; background:rgba(59,42,36,.28); opacity:0; pointer-events:none; transition:opacity .2s; z-index:5; }
+  #scrim.show { opacity:1; pointer-events:auto; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; max-height:85%; background:var(--cream); border:2px solid var(--line); border-bottom:none; border-radius:22px 22px 0 0;
+    transform:translateY(calc(100% + 40px)); /* 닫히면 그림자·PC 아래 여백까지 화면 밖으로 */ transition:transform .25s ease-out; z-index:6; display:flex; flex-direction:column; box-shadow:0 -6px 0 rgba(90,62,54,.15); }
+  .sheet.open { transform:none; }
+  #sheetGrip { height:22px; display:flex; justify-content:center; align-items:center; cursor:grab; touch-action:none; }
+  #sheetGrip::before { content:''; width:44px; height:5px; border-radius:3px; background:#CDBBA4; }
+  .sheethead { display:flex; align-items:center; padding:0 14px 6px; gap:8px; }
+  .sheethead h2 { margin:0; font-size:19px; flex:1; }
+  #sheetClose { width:44px; height:44px; border-radius:50%; border:2px solid var(--line); background:var(--paper); font-size:20px; cursor:pointer; }
+  #sheetBody { overflow:auto; padding:4px 14px calc(env(safe-area-inset-bottom) + 16px); }
+
+  /* 공통 요소 */
+  .btn { font-weight:800; font-size:16px; border:2px solid var(--line); border-radius:16px; padding:10px 16px; min-height:48px; min-width:44px; cursor:pointer; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; transition:transform .08s; }
+  .btn:active { transform:translateY(3px); }
+  .btn small { font-weight:600; font-size:13px; opacity:.9; }
+  .btn.primary { background:var(--teal); color:#fff; box-shadow:0 4px 0 var(--teal-d); border-color:var(--teal-d); }
+  .btn.secondary { background:var(--paper); color:var(--ink); box-shadow:0 4px 0 var(--line); }
+  .btn.warn { background:#F7DCCF; color:#7E3218; box-shadow:0 4px 0 #B5603E; border-color:#B5603E; }
+  .btn[disabled] { background:#EFE6DA; color:var(--muted); box-shadow:none; border-style:dashed; border-color:var(--line); cursor:not-allowed; }
+  .btn.sm { font-size:14px; min-height:44px; padding:6px 10px; }
+  .btn.round { width:48px; padding:0; font-size:22px; }
+  .actions { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;
+    position:sticky; bottom:calc(-1 * (env(safe-area-inset-bottom) + 16px)); z-index:1; /* 내용이 길어도 버튼은 시트 아래에 항상 보이게 */
+    background:linear-gradient(rgba(255,246,233,0), var(--cream) 14px); padding:14px 0 calc(env(safe-area-inset-bottom) + 16px); margin-bottom:calc(-1 * (env(safe-area-inset-bottom) + 16px)); }
+  .actions .btn { flex:1; }
+  .choices { display:grid; gap:10px; margin-top:12px; }
+  .card { display:flex; gap:10px; align-items:center; width:100%; text-align:left; background:var(--paper); border:2px solid var(--line); border-radius:18px; padding:10px 12px; margin:8px 0; box-shadow:0 3px 0 #D9C7B0; }
+  button.card { cursor:pointer; min-height:64px; }
+  .card .grow { flex:1; min-width:0; }
+  .card small { color:var(--muted); line-height:1.45; font-size:15px; }
+  .chev { font-size:26px; color:var(--muted); }
+  .face { border-radius:50%; background:#F3E7D6; border:2px solid #E3D3BE; flex:none; vertical-align:middle; object-fit:cover; }
+  .face.fb { display:inline-block; }
+  .role { font-style:normal; font-size:13px; font-weight:800; border-radius:999px; padding:2px 8px; border:1.5px solid currentColor; white-space:nowrap; }
+  .r-sales { color:#9A4A1E; background:#FBE5D6; } .r-dev { color:#1E4A6B; background:#DDEBF6; } .r-design { color:#6A3B7A; background:#EFE2F4; }
+  .pill { font-style:normal; font-size:13px; font-weight:800; color:#fff; background:var(--terra-d); border-radius:999px; padding:2px 8px; }
+  .muted { color:var(--muted); } .small { font-size:14px; } .center { text-align:center; } .big { font-size:20px; }
+  .lead { font-size:17px; font-weight:700; line-height:1.5; }
+  h1, h2, h3, h4, .lead, .quote, .center { text-wrap:balance; } /* 제목·짧은 문장은 줄 길이를 고르게 */
+  p, li, small, .note, .answer { text-wrap:pretty; line-height:1.55; } /* 마지막 줄에 한 단어만 남지 않게 */
+  /* ✏️ 수정 포인트: 타이틀 로고 */
+  .logo { margin:4px 0 10px; text-align:center; font-size:30px; line-height:1.25; font-weight:900; color:var(--teal-d); letter-spacing:-0.5px;
+    text-shadow:2px 2px 0 var(--butter), 4px 4px 0 rgba(90,62,54,.18); }
+  .logo small { display:block; font-size:14px; font-weight:800; color:var(--terra-d, #9A4A1E); letter-spacing:2px; text-shadow:none; margin-bottom:6px; }
+  @media (min-width:900px) { .logo { font-size:34px; } }
+  .pos { color:var(--pos); } .neg { color:var(--neg); }
+  .note { background:var(--paper); border:2px solid #E3D3BE; border-radius:12px; padding:8px 10px; font-weight:700; }
+  .note.warn { background:#F7DCCF; border-color:#B5603E; color:#7E3218; }
+  .profile { display:flex; gap:12px; align-items:center; margin-bottom:8px; }
+  .quote { margin:4px 0 0; color:var(--muted); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; }
+  .stat { background:var(--paper); border:2px solid #E3D3BE; border-radius:14px; padding:8px 10px; display:flex; flex-direction:column; gap:2px; }
+  .stat span { font-size:13px; color:var(--muted); font-weight:700; }
+  .stat b { font-size:16px; }
+  .stat.wide { grid-column:1 / 3; }
+  .answer { background:#E6F0E4; border:2px solid var(--sage); border-radius:14px; padding:10px 12px; font-weight:700; }
+  h4 { margin:14px 0 6px; }
+  .qcards { display:grid; gap:8px; }
+  .qcard { position:relative; text-align:left; background:var(--paper); border:2px solid var(--line); border-radius:16px; padding:10px 12px; box-shadow:0 3px 0 var(--line); cursor:pointer; min-height:56px; display:flex; flex-direction:column; gap:3px; }
+  .qcard small { color:var(--muted); font-size:15px; }
+  .qcard em { position:absolute; right:10px; top:10px; font-style:normal; font-size:13px; font-weight:800; color:var(--teal); }
+  .qcard[disabled] { box-shadow:none; border-style:dashed; cursor:not-allowed; background:#F5EEE4; }
+  .offer { display:flex; gap:10px; align-items:center; margin:10px 0; }
+  .offer input { flex:1; accent-color:var(--teal); height:44px; }
+  .tabs { display:flex; gap:8px; margin-bottom:8px; }
+  .tabs button { flex:1; min-height:48px; font-size:16px; border:2px solid var(--line); border-radius:14px; background:var(--paper); font-weight:800; cursor:pointer; }
+  .tabs button[aria-selected="true"] { background:var(--butter); }
+  .furns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .furn { flex-direction:column; align-items:stretch; margin:0; gap:4px; }
+  .furn.own { background:#E6F0E4; }
+  .furn .tag { color:var(--teal); font-weight:800; }
+  .office { flex-direction:column; align-items:stretch; }
+  .office.cur { background:#F3E7D6; }
+  .tablewrap { overflow-x:auto; border:2px solid #E3D3BE; border-radius:14px; background:var(--paper); }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th, td { padding:7px 8px; text-align:left; border-bottom:1px solid #EEE2D2; }
+  th { font-size:13px; color:var(--muted); }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  td small.sub { display:block; word-break:keep-all; color:var(--muted); font-size:14px; margin-top:2px; }
+  .rname { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-weight:800; }
+  .mood { display:inline-block; width:18px; height:18px; vertical-align:-3px; }
+  .grade { width:96px; height:96px; margin:4px auto 8px; border-radius:50%; background:var(--butter); border:3px solid var(--line); box-shadow:0 5px 0 var(--line); display:flex; align-items:center; justify-content:center; font-size:44px; font-weight:900; }
+  .grade.bad { background:#F7DCCF; color:#7E3218; font-size:24px; }
+  td .face { margin-right:4px; }
+  .sum { background:var(--paper); border:2px solid #E3D3BE; border-radius:14px; padding:6px 12px; margin-top:8px; }
+  .bars { display:flex; gap:4px; align-items:flex-end; height:90px; background:var(--paper); border:2px solid #E3D3BE; border-radius:14px; padding:8px; }
+  .bcol { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:2px; }
+  .bcol .b { width:100%; background:var(--sage); border-radius:4px 4px 0 0; }
+  .bcol .b.neg { background:var(--terra); }
+  .bcol small { font-size:12px; color:var(--muted); }
+  .team { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:10px 0; }
+  .team span { display:flex; flex-direction:column; align-items:center; font-size:13px; }
+  .howto { padding-left:18px; line-height:1.7; }
+  .field { display:flex; flex-direction:column; gap:4px; font-weight:700; margin-top:10px; }
+  .field input { min-height:48px; border:2px solid var(--line); border-radius:14px; padding:0 12px; background:var(--paper); }
+  #toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 64px); transform:translate(-50%, -20px); background:var(--ink); color:#fff; padding:10px 16px; border-radius:14px; font-weight:700; opacity:0; transition:.25s; pointer-events:none; z-index:10; max-width:90vw; text-align:center; }
+  #toast.show { opacity:1; transform:translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { .sheet, #scrim, #toast, .btn { transition:none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <span class="chip"><span id="hudName"></span><small id="hudOffice"></small></span>
+    <span class="spacer"></span>
+    <span class="chip" title="자산"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#F2C85B" stroke="#5A3E36" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#B98A2E" stroke-width="1.6"/><path d="M8 8.5l1.5 7 2.5-5 2.5 5 1.5-7" fill="none" stroke="#5A3E36" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="sr">자산</span><span id="hudCash"></span></span>
+    <span class="chip" title="진행 월"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4" fill="#FFFDF8" stroke="#5A3E36" stroke-width="2"/><path d="M3 10h18" stroke="#5A3E36" stroke-width="2"/><rect x="3" y="5" width="18" height="5" rx="2" fill="#D9774F"/><path d="M8 3v4M16 3v4" stroke="#5A3E36" stroke-width="2" stroke-linecap="round"/></svg><span class="sr">진행 월</span><span id="hudMonth"></span></span>
+    <span class="chip" title="직원 수"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="#8DB596" stroke="#5A3E36" stroke-width="1.6" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M2.5 20c.6-4 3.3-6 6.5-6s5.9 2 6.5 6z"/><path d="M15.5 14.6c3 .1 5.3 1.9 5.9 5.4h-4.3"/></svg><span class="sr">직원 수</span><span id="hudStaff"></span></span>
+    <div id="warnBar" style="display:none"><b>주의</b> 자산이 마이너스예요! 다음 달에도 마이너스면 파산해요.</div>
+  </header>
+  <main id="stage"><canvas id="office" aria-label="사무실 화면 (직원을 누르면 상세 정보)"></canvas></main>
+  <aside id="side" aria-label="요약"></aside>
+  <nav id="dock">
+    <button class="dockbtn" id="btnApplicants"></button>
+    <button class="dockbtn" id="btnDecor"></button>
+    <button class="dockbtn" id="btnStaff"></button>
+    <button class="dockbtn" id="btnNext"></button>
+  </nav>
+</div>
+<div id="scrim"></div>
+<section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+  <div id="sheetGrip"></div>
+  <div class="sheethead"><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="닫기">✕</button></div>
+  <div id="sheetBody"></div>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- 스크립트 순서: config → logic → render → ui → main (모두 globalThis.OG 에 붙는다) -->
+<script>
+// 역할: 게임 밸런스 수치와 문장 풀을 한곳에 모은 설정 파일. 로직(logic.js)은 여기 값만 읽는다.
+// 단위: 돈은 모두 "만원", 1턴 = 1개월. 수치를 바꾸면 `node scripts/sim.mjs` 로 밸런스를 다시 확인하자.
+(function () {
+  var OG = (globalThis.OG = globalThis.OG || {});
+
+  OG.CONFIG = {
+    VERSION: 1, // 저장 형식 버전 (바뀌면 기존 저장은 새 게임으로)
+    MONTHS: 36, // ✏️ 수정 포인트: 한 판 길이(개월)
+
+    // ✏️ 수정 포인트: 시작·고정값 (SPEC §10-1)
+    START_CASH: 3500,
+    OWNER_SALES: 0.5, // 사장 기본 수주(건/월 기대값)
+    OWNER_DEV: 4, // 사장 기본 개발량(/월)
+    START_CONTRACTS: 1,
+    HIRE_COST: 50,
+    BANKRUPT_MONTHS: 2, // 자산 < 0 이 이 달 수만큼 연속이면 파산
+
+    // ✏️ 수정 포인트: 계약 (SPEC §2-5)
+    CONTRACT: { price: 500, luckMin: 0.85, luckMax: 1.15, work: 10, maxBacklog: 6, expireMonths: 3 },
+
+    // ✏️ 수정 포인트: 직무별 산출 계수 (SPEC §4-1)
+    SALES_PER_ABILITY: 0.2,
+    DEV_PER_ABILITY: 2,
+    DESIGN_PER_ABILITY: 0.08,
+    DESIGN_MAX: 1.4,
+    COLLAB: { three: 1.1, two: 1.05, one: 1.0 },
+    SHARE: { sales: 0.3, dev: 0.5, design: 0.2 }, // 직원별 기여액 배분 비율
+
+    // ✏️ 수정 포인트: 지원자 (SPEC §3, §10-1)
+    APPLICANTS_PER_MONTH: 3,
+    DUP_ROLE_CHANCE: 0.3, // 3명 중 1명이 다른 직무로 중복될 확률
+    ABILITY_MIN: 2,
+    ABILITY_MAX: 9,
+    HINT_SPREAD: 3, // 지원서 능력 범위 ±3
+    WANT_BASE: 180,
+    WANT_PER_ABILITY: 24,
+    WANT_NOISE: 30,
+    AMBITIOUS_WANT: 1.1,
+
+    // ✏️ 수정 포인트: 연봉 제시 수락 확률 표 (r = 제시액/희망액, 사이 값은 직선 보간)
+    OFFER_MIN_R: 0.7,
+    OFFER_MAX_R: 1.3,
+    ACCEPT_TABLE: [[0.8, 0.25], [0.9, 0.6], [1.0, 0.9], [1.1, 1.0]],
+
+    // ✏️ 수정 포인트: 만족도 (SPEC §5-2)
+    SAT_BASE_DELTA: -3,
+    SAT_LIKE_MATCH: 3,
+    SAT_LIKE_MISS: -2,
+    SAT_MOOD_BONUS: 3, // 분위기 메이커 동료 1명당
+    SAT_IDLE_PENALTY: -3, // 대기 계약 0건이 2달 이상
+    SAT_QUIT_OTHERS: -3, // 동료가 퇴사하면
+    SAT_FIRE_OTHERS: -5, // 동료가 해고되면
+    QUIT_LINE: 40, // 만족도가 이 값 미만이면 이직 확률 발생
+
+    // ✏️ 수정 포인트: 연봉 협상 (SPEC §5-1)
+    NEGO: {
+      everyMonths: 12, base: 0.05, highAbility: 7, highAbilityAdd: 0.05, ambitiousAdd: 0.05, profitAdd: 0.03,
+      acceptSat: 15, counterBase: 0.3, counterOkSat: 5, counterNoSat: -10,
+      freezeSat: -20, freezeRelaxed: -10, freezeAmbitious: -30,
+    },
+
+    // ✏️ 수정 포인트: 성격 5종 (SPEC §2-2). perf = 성과 배수
+    TRAITS: {
+      diligent: { name: '성실파', perf: 1.1 },
+      mood: { name: '분위기 메이커', perf: 0.95 },
+      genius: { name: '기복 천재', perf: 1, perfMin: 0.6, perfMax: 1.6 },
+      relaxed: { name: '느긋파', perf: 0.9 },
+      ambitious: { name: '야심가', perf: 1.15, quitMul: 1.5 },
+    },
+
+    // 선호 환경 4종 → 맞는 가구 태그
+    LIKES: {
+      nature: { name: '초록이 좋아요', tag: 'nature' },
+      cafe: { name: '커피 없인 못 살아', tag: 'cafe' },
+      focus: { name: '조용한 게 좋아요', tag: 'focus' },
+      cozy: { name: '푹신한 게 좋아요', tag: 'cozy' },
+    },
+
+    // ✏️ 수정 포인트: 가구 7종 (SPEC §6-1). sat=전원 만족도/월, perf=전원 성과 배수, devPerf=개발 성과 배수, collab=협업 배수 가산
+    FURNITURE: {
+      plant: { name: '큰 화분', price: 30, tag: 'nature', sat: 1 },
+      lamp: { name: '따뜻한 조명', price: 50, tag: 'nature', sat: 1 },
+      chair: { name: '편한 의자 세트', price: 200, tag: 'focus', perf: 1.03 },
+      shelf: { name: '책장', price: 80, tag: 'focus', devPerf: 1.05 },
+      board: { name: '화이트보드', price: 100, tag: 'focus', collab: 0.05 },
+      coffee: { name: '커피머신', price: 120, tag: 'cafe', sat: 1 },
+      sofa: { name: '소파', price: 150, tag: 'cozy', sat: 1 },
+    },
+    FURNITURE_REFUND: 0.5,
+
+    // ✏️ 수정 포인트: 사무실 4단계 (SPEC §6-2). price=구매가, desks=최대 직원, slots=가구 칸
+    OFFICES: [
+      { level: 1, name: '작은 사무실', price: 0, w: 6, h: 6, desks: 3, slots: 4, upkeep: 150 },
+      { level: 2, name: '아늑한 사무실', price: 1500, w: 8, h: 8, desks: 5, slots: 6, upkeep: 250 },
+      { level: 3, name: '넓은 사무실', price: 5000, w: 10, h: 10, desks: 8, slots: 8, upkeep: 450 },
+      { level: 4, name: '우리 사옥', price: 12000, w: 13, h: 12, desks: 12, slots: 10, upkeep: 700 },
+    ],
+    OFFICE_RESALE: 0.5, // 이사할 때 이전 사무실 매각 비율
+
+    // ✏️ 수정 포인트: 월 이벤트 (SPEC §4-3, 매달 최대 1개)
+    EVENTS: [
+      { id: 'laptop', text: '노트북이 고장 났어요', chance: 0.06, cost: 100 },
+      { id: 'repeat', text: '단골 고객이 추가 주문했어요', chance: 0.06, contracts: 1 },
+      { id: 'party', text: '다 같이 회식했어요', chance: 0.04, cost: 60, sat: 5 },
+      { id: 'press', text: '업계 기사에 소개됐어요 (다음 달 지원자 실력 ↑)', chance: 0.04, abilityBoost: 1 },
+    ],
+
+    // ✏️ 수정 포인트: 엔딩 등급 (자산 하한, 위에서부터 검사)
+    GRADES: [['S', 20000], ['A', 10000], ['B', 3500], ['C', 0]],
+    GRADE_BELOW: 'D', // 36개월 완주했지만 자산 < 0
+
+    // 행동 가중치 (SPEC §7-2, 시각 연출 전용)
+    BEHAVIOR: { work: 60, rest: 15, talk: 10, wander: 15 },
+
+    // 외형 (채용 시 시드로 고정)
+    LOOK: {
+      hair: ['bob', 'short', 'bun', 'long', 'curly', 'pony'],
+      shirt: ['#e76f51', '#2a9d8f', '#457b9d', '#e9c46a', '#8e7dbe', '#f4a261', '#6a994e', '#d1495b'],
+      prop: ['glasses', 'tie', 'pencil', 'headphones', 'mug', null],
+    },
+
+    // 문장 풀
+    NAMES: ('김하늘 이도윤 박서연 최지우 정민준 강수아 조예린 윤시우 장하은 임주원 한지호 오다은 서윤우 신채원 권도현 황서진 안유나 송건우 류하린 홍준서 ' +
+      '전소윤 고은호 문가은 양태윤 손지안 배현우 백나연 허승민 남다인 노우진 심예준 하윤서 곽민서 성지훈 차유진 주하람 우서아 구태민 민지유 나은찬 ' +
+      '진아린 지성호 엄채윤 채도경 원하율 천시윤 방예서 공민재 현소율 함재윤 변다온 염규리 여한결 추세아 도이안 석보민 선우빈 설하랑 마루나 길은솔').split(' '),
+    CLIENTS: ['반짝상회', '구름베이커리', '두근여행사', '새싹학원', '달빛꽃집', '바람자전거', '포근호텔', '쑥쑥농장', '하늘서점', '말랑문구', '초코카페', '튼튼체육관'],
+    QUESTIONS: {
+      skill: ['지난 프로젝트에서 가장 어려웠던 점은?', '가장 자신 있는 작업을 설명해 주세요.', '실수했던 경험과 해결 방법은?', '일을 빨리 끝내는 나만의 방법은?'],
+      trait: ['팀에서 의견이 갈리면 어떻게 하세요?', '주말에는 주로 뭐 하세요?', '마감이 내일이면 오늘 뭘 하세요?', '5년 뒤 나는 어떤 모습일까요?'],
+      likes: ['일하기 좋은 자리는 어떤 곳인가요?', '집중이 안 될 땐 어떻게 하세요?', '쉬는 시간엔 뭘 하고 싶나요?', '책상 위에 꼭 있어야 하는 건?'],
+    },
+    TRAIT_ANSWERS: {
+      diligent: '맡은 일은 끝까지 해내야 마음이 편해요.',
+      mood: '일단 다 같이 커피 한잔하면서 얘기해 봐요!',
+      genius: '컨디션 좋은 날엔 하루 만에 끝내요. 아닌 날도 있지만요.',
+      relaxed: '서두르지 않아도 결국 다 되더라고요~',
+      ambitious: '저는 빨리 성장해서 크게 인정받고 싶어요.',
+    },
+    LIKE_ANSWERS: {
+      nature: '창가에 화분이 있으면 힘이 나요.',
+      cafe: '향긋한 커피 한 잔이면 충분해요.',
+      focus: '조용하고 정돈된 자리가 최고예요.',
+      cozy: '잠깐 푹신한 데 앉아 쉬면 다시 달릴 수 있어요.',
+    },
+    INTROS: {
+      diligent: '꼼꼼함 하나는 자신 있습니다.',
+      mood: '어디서든 금방 친해져요!',
+      genius: '번뜩이는 아이디어가 제 무기예요.',
+      relaxed: '여유 있게, 하지만 확실하게.',
+      ambitious: '이 회사를 키우는 데 한몫하고 싶어요.',
+      neutral: ['잘 부탁드립니다!', '열심히 배우겠습니다.', '좋은 동료가 되고 싶어요.', '면접 기회 감사합니다.'],
+    },
+  };
+})();
+
+</script>
+<script>
+// 역할: 게임 규칙 코어 (순수 로직). DOM·canvas를 전혀 쓰지 않는다. 수치는 config.js(OG.CONFIG)에서 읽는다.
+// 규칙: 모든 함수는 받은 state를 고치지 않고 복사본을 돌려준다. 난수는 makeRng(seed)로 만든 함수를 인자로 받는다.
+// 행동 함수 반환 형식: { ok, state, msg?, ...추가값 }. ok=false면 state는 그대로다.
+(function () {
+  var OG = (globalThis.OG = globalThis.OG || {});
+  var C = OG.CONFIG;
+  var ROLES = ['sales', 'dev', 'design'];
+
+  // ---------- 작은 도우미 ----------
+  // 시드 난수 (mulberry32): 같은 시드 = 같은 결과
+  function makeRng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // 한계: 행동마다 state 전체를 JSON 복사한다. 게임에선 충분히 빠르지만 시뮬 3000판은 ~1.5분. 느려지면 structuredClone이나 부분 복사로.
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function randInt(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
+  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+  function round10(v) { return Math.round(v / 10) * 10; }
+  function sum(arr, f) { var t = 0; for (var i = 0; i < arr.length; i++) t += f(arr[i]); return t; }
+  function fail(state, msg) { return { ok: false, state: state, msg: msg }; }
+  function office(s) { return C.OFFICES[s.officeLevel - 1]; }
+  function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  function addOther(s, label, amount) { s.cash -= amount; s.monthOther.push({ label: label, amount: amount }); }
+
+  function makeContract(s, rng) {
+    var k = C.CONTRACT;
+    return {
+      id: 'c_' + s.nextId++, client: pick(rng, C.CLIENTS), work: k.work, progress: 0,
+      basePrice: Math.round(k.price * (k.luckMin + rng() * (k.luckMax - k.luckMin))), bornMonth: s.month,
+    };
+  }
+
+  // 길이 width의 범위를 실제값을 포함하도록 무작위 위치에 놓고 1~10으로 자른다
+  function hintAround(rng, actual, width) {
+    var lo = actual - randInt(rng, 0, width);
+    return [clamp(lo, 1, 10), clamp(lo + width, 1, 10)];
+  }
+
+  // ---------- 지원자 ----------
+  function makePerson(s, rng, role) {
+    var boost = s.pressBoost ? 1 : 0;
+    // 2~9, 가운데가 더 자주 (두 난수 평균 = 삼각 분포)
+    var span = C.ABILITY_MAX - C.ABILITY_MIN + 1;
+    var ability = clamp(C.ABILITY_MIN + Math.floor(((rng() + rng()) / 2) * span) + boost, 1, 10);
+    var traits = Object.keys(C.TRAITS), likes = Object.keys(C.LIKES);
+    var trait = pick(rng, traits);
+    var want = C.WANT_BASE + ability * C.WANT_PER_ABILITY + randInt(rng, -C.WANT_NOISE, C.WANT_NOISE);
+    if (trait === 'ambitious') want *= C.AMBITIOUS_WANT;
+    return {
+      id: 'e_' + s.nextId++, name: pick(rng, C.NAMES), role: role,
+      look: { hair: pick(rng, C.LOOK.hair), shirt: pick(rng, C.LOOK.shirt), prop: pick(rng, C.LOOK.prop) },
+      wantSalary: round10(want), salary: 0, ability: ability,
+      abilityHint: hintAround(rng, ability, C.HINT_SPREAD * 2),
+      narrowHint: hintAround(rng, ability, 2), // 실력 질문·입사 1개월 뒤 공개되는 ±1 범위 (숨김)
+      trait: trait, likes: pick(rng, likes),
+      intro: rng() < 0.5 ? C.INTROS[trait] : pick(rng, C.INTROS.neutral),
+      known: { trait: false, likes: false, ability: false }, asked: [],
+      satisfaction: 0, hiredMonth: 0, monthsWorked: 0, negotiation: null,
+      stats: { lastContribution: 0, totalContribution: 0, lastOutput: 0, last12: [] },
+    };
+  }
+  function genApplicants(s, rng) {
+    var roles = ROLES.slice();
+    if (rng() < C.DUP_ROLE_CHANCE) { var i = randInt(rng, 0, 2); roles[i] = pick(rng, ROLES.filter(function (r) { return r !== roles[i]; })); }
+    s.applicants = roles.slice(0, C.APPLICANTS_PER_MONTH).map(function (r) { return makePerson(s, rng, r); });
+    s.pressBoost = false;
+  }
+  function makeApplicants(state, rng) { var s = clone(state); genApplicants(s, rng); return s; }
+
+  // ---------- 새 게임 ----------
+  function newGame(seed, companyName) {
+    var rng = makeRng(seed);
+    var s = {
+      v: C.VERSION, seed: seed >>> 0, name: companyName || '반짝컴퍼니', month: 1, cash: C.START_CASH, negMonths: 0,
+      officeLevel: 1, furniture: [], employees: [], applicants: [], backlog: [], history: [],
+      nextId: 1, monthStartCash: C.START_CASH, monthOther: [], emptyBacklogMonths: 0, pressBoost: false, over: null,
+    };
+    for (var i = 0; i < C.START_CONTRACTS; i++) s.backlog.push(makeContract(s, rng));
+    genApplicants(s, rng);
+    return s;
+  }
+
+  // ---------- 면접 ----------
+  // questionId: 'skill' | 'trait' | 'likes'. 지원자당 2장까지.
+  function askQuestion(state, applicantId, questionId) {
+    if (state.over) return fail(state, '게임이 끝났어요');
+    var a = find(state.applicants, applicantId);
+    if (!a) return fail(state, '지원자를 찾을 수 없어요');
+    if (['skill', 'trait', 'likes'].indexOf(questionId) < 0) return fail(state, '없는 질문이에요');
+    if (a.asked.indexOf(questionId) >= 0) return fail(state, '이미 물어본 질문이에요');
+    if (a.asked.length >= 2) return fail(state, '질문은 2장까지만 고를 수 있어요');
+    var s = clone(state); a = find(s.applicants, applicantId);
+    a.asked.push(questionId);
+    var answer;
+    if (questionId === 'skill') { a.abilityHint = a.narrowHint.slice(); answer = '실력 범위: ' + a.abilityHint[0] + '~' + a.abilityHint[1]; }
+    if (questionId === 'trait') { a.known.trait = true; answer = C.TRAIT_ANSWERS[a.trait]; }
+    if (questionId === 'likes') { a.known.likes = true; answer = C.LIKE_ANSWERS[a.likes]; }
+    return { ok: true, state: s, answer: answer };
+  }
+
+  // 제시 월급의 수락 확률 (UI 표시용으로도 사용)
+  function acceptChance(want, salary) {
+    var r = salary / want, t = C.ACCEPT_TABLE;
+    if (r < t[0][0] - 1e-9) return 0;
+    for (var i = 1; i < t.length; i++) {
+      if (r <= t[i][0]) return t[i - 1][1] + ((r - t[i - 1][0]) / (t[i][0] - t[i - 1][0])) * (t[i][1] - t[i - 1][1]);
+    }
+    return 1;
+  }
+
+  function offerSalary(state, applicantId, salary, rng) {
+    if (state.over) return fail(state, '게임이 끝났어요');
+    var a = find(state.applicants, applicantId);
+    if (!a) return fail(state, '지원자를 찾을 수 없어요');
+    if (state.employees.length >= office(state).desks) return fail(state, '책상이 부족해요 → 더 큰 사무실 구매');
+    // 숫자만, 반올림 전 값으로 범위 검사 (NaN·문자열·범위 밖은 거절)
+    if (typeof salary !== 'number' || !isFinite(salary)) return fail(state, '월급은 숫자여야 해요');
+    var r = salary / a.wantSalary;
+    if (r < C.OFFER_MIN_R - 1e-9 || r > C.OFFER_MAX_R + 1e-9) return fail(state, '제시 범위를 벗어났어요');
+    salary = Math.min(Math.max(round10(salary), Math.ceil(a.wantSalary * C.OFFER_MIN_R / 10) * 10), Math.floor(a.wantSalary * C.OFFER_MAX_R / 10) * 10); // 반올림해도 범위 안
+    r = salary / a.wantSalary;
+    var prob = acceptChance(a.wantSalary, salary);
+    var accepted = rng() < prob;
+    var s = clone(state);
+    s.applicants = s.applicants.filter(function (x) { return x.id !== applicantId; });
+    if (accepted) {
+      a = clone(a);
+      a.salary = salary;
+      a.satisfaction = clamp(Math.round(70 + (r - 1) * 100), 40, 90);
+      a.hiredMonth = s.month;
+      s.employees.push(a);
+      addOther(s, '채용 비용', C.HIRE_COST);
+    }
+    return { ok: true, state: s, accepted: accepted, prob: prob };
+  }
+
+  function fire(state, id) {
+    if (state.over) return fail(state, '게임이 끝났어요');
+    var e = find(state.employees, id);
+    if (!e) return fail(state, '직원을 찾을 수 없어요');
+    var s = clone(state);
+    s.employees = s.employees.filter(function (x) { return x.id !== id; });
+    s.employees.forEach(function (x) { x.satisfaction = clamp(x.satisfaction + C.SAT_FIRE_OTHERS, 0, 100); });
+    addOther(s, e.name + ' 해고 위로금', e.salary);
+    return { ok: true, state: s };
+  }
+
+  // ---------- 가구·사무실 ----------
+  function buyFurniture(state, fid) {
+    if (state.over) return fail(state, '게임이 끝났어요');
+    var f = C.FURNITURE[fid];
+    if (!f) return fail(state, '없는 가구예요');
+    if (state.furniture.indexOf(fid) >= 0) return fail(state, '이미 가지고 있어요');
+    if (state.furniture.length >= office(state).slots) return fail(state, '가구 칸이 부족해요');
+    if (state.cash < f.price) return fail(state, '돈이 부족해요');
+    var s = clone(state);
+    s.furniture.push(fid);
+    addOther(s, f.name + ' 구매', f.price);
+    return { ok: true, state: s };
+  }
+  function sellFurniture(state, fid) {
+    if (state.over) return fail(state, '게임이 끝났어요');
+    if (state.furniture.indexOf(fid) < 0) return fail(state, '가지고 있지 않은 가구예요');
+    var f = C.FURNITURE[fid], s = clone(state);
+    s.furniture = s.furniture.filter(function (x) { return x !== fid; });
+    addOther(s, f.name + ' 판매', -Math.round(f.price * C.FURNITURE_REFUND));
+    return { ok: true, state: s };
+  }
+  // 바로 다음 단계만 구매. 이전 사무실은 구매가의 50%로 자동 매각, 가구는 그대로 이전
+  function buyOffice(state) {
+    if (state.over) return fail(state, '게임이 끝났어요');
+    var next = C.OFFICES[state.officeLevel];
+    if (!next) return fail(state, '이미 가장 큰 사무실이에요');
+    if (state.cash < next.price) return fail(state, '돈이 부족해요');
+    var s = clone(state), resale = Math.round(office(state).price * C.OFFICE_RESALE);
+    addOther(s, next.name + ' 구매', next.price);
+    if (resale) addOther(s, office(state).name + ' 매각', -resale);
+    s.officeLevel++;
+    return { ok: true, state: s, resale: resale };
+  }
+
+  // ---------- 연봉 협상 ----------
+  function negotiationOffer(s, e) {
+    var n = C.NEGO, last = sum(e.stats.last12, function (x) { return x; });
+    var rate = n.base + (e.ability >= n.highAbility ? n.highAbilityAdd : 0) + (e.trait === 'ambitious' ? n.ambitiousAdd : 0) + (last > 0 ? n.profitAdd : 0);
+    var demand = round10(e.salary * (1 + rate));
+    return { rate: rate, demand: demand, counter: round10(e.salary + (demand - e.salary) / 2), lastProfit: last };
+  }
+  function applyNegotiation(e, choice, rng) {
+    var n = C.NEGO, o = e.negotiation, accepted = null;
+    if (choice === 'accept') { e.salary = o.demand; e.satisfaction += n.acceptSat; }
+    else if (choice === 'counter') {
+      accepted = rng() < n.counterBase + e.satisfaction / 200;
+      e.salary = o.counter;
+      e.satisfaction += accepted ? n.counterOkSat : n.counterNoSat;
+    } else {
+      e.satisfaction += e.trait === 'relaxed' ? n.freezeRelaxed : e.trait === 'ambitious' ? n.freezeAmbitious : n.freezeSat;
+    }
+    e.satisfaction = clamp(e.satisfaction, 0, 100);
+    e.negotiation = null;
+    return accepted;
+  }
+  // choice: 'accept' | 'counter' | 'freeze'
+  function salaryNegotiation(state, id, choice, rng) {
+    if (state.over) return fail(state, '게임이 끝났어요');
+    var e = find(state.employees, id);
+    if (!e || !e.negotiation) return fail(state, '협상할 직원이 아니에요');
+    if (['accept', 'counter', 'freeze'].indexOf(choice) < 0) return fail(state, '없는 선택이에요');
+    var s = clone(state); e = find(s.employees, id);
+    var accepted = applyNegotiation(e, choice, rng);
+    return { ok: true, state: s, counterAccepted: accepted, salary: e.salary };
+  }
+
+  // ---------- 월말 정산 (SPEC §4-1 순서) ----------
+  function furnitureFx(list) {
+    var fx = { sat: 0, perf: 1, devPerf: 1, collab: 0, tags: {} };
+    list.forEach(function (id) {
+      var f = C.FURNITURE[id];
+      fx.sat += f.sat || 0; fx.perf *= f.perf || 1; fx.devPerf *= f.devPerf || 1; fx.collab += f.collab || 0;
+      fx.tags[f.tag] = true;
+    });
+    return fx;
+  }
+  function rollEvent(rng) {
+    var r = rng(), acc = 0;
+    for (var i = 0; i < C.EVENTS.length; i++) { acc += C.EVENTS[i].chance; if (r < acc) return C.EVENTS[i]; }
+    return null;
+  }
+
+  function settleMonth(state, rng) {
+    if (state.over) return { state: state, report: null };
+    var s = clone(state), emps = s.employees, k = C.CONTRACT;
+    var cashStart = s.monthStartCash;
+    // 협상을 안 하고 넘기면 동결로 처리
+    emps.forEach(function (e) { if (e.negotiation) applyNegotiation(e, 'freeze', rng); });
+
+    var fx = furnitureFx(s.furniture), ev = rollEvent(rng);
+    // 1. 개인 보정치 m_i
+    var m = emps.map(function (e) {
+      var t = C.TRAITS[e.trait];
+      var tp = t.perfMin != null ? t.perfMin + rng() * (t.perfMax - t.perfMin) : t.perf;
+      return (0.8 + e.satisfaction / 250) * tp * fx.perf * (e.role === 'dev' ? fx.devPerf : 1);
+    });
+    var out = emps.map(function (e, i) {
+      var c = e.role === 'sales' ? C.SALES_PER_ABILITY : e.role === 'dev' ? C.DEV_PER_ABILITY : C.DESIGN_PER_ABILITY;
+      return e.ability * c * m[i];
+    });
+    function roleOut(role) { return sum(emps.map(function (e, i) { return e.role === role ? out[i] : 0; }), function (x) { return x; }); }
+
+    // 2. 영업
+    var E = C.OWNER_SALES + roleOut('sales');
+    var nNew = Math.floor(E + rng()) + (ev && ev.contracts ? ev.contracts : 0), missed = 0;
+    for (var i = 0; i < nNew; i++) { if (s.backlog.length >= k.maxBacklog) missed++; else s.backlog.push(makeContract(s, rng)); }
+    // 3. 개발 (오래된 계약부터 채움)
+    var P = C.OWNER_DEV + roleOut('dev'), left = P, completed = [];
+    s.backlog.forEach(function (c) { var add = Math.min(left, c.work - c.progress); c.progress += add; left -= add; });
+    s.backlog = s.backlog.filter(function (c) { if (c.progress >= c.work - 1e-9) { completed.push(c); return false; } return true; });
+    var cancelled = s.backlog.filter(function (c) { return s.month - c.bornMonth >= k.expireMonths; });
+    s.backlog = s.backlog.filter(function (c) { return s.month - c.bornMonth < k.expireMonths; });
+    // 4. 디자인
+    var D = Math.min(C.DESIGN_MAX, 1 + roleOut('design'));
+    // 5. 협업
+    var nRoles = ROLES.filter(function (r) { return emps.some(function (e) { return e.role === r; }); }).length;
+    var collab = (nRoles === 3 ? C.COLLAB.three : nRoles === 2 ? C.COLLAB.two : C.COLLAB.one) + fx.collab;
+    // 6~9. 돈
+    var revenue = Math.round(sum(completed, function (c) { return c.basePrice; }) * D * collab);
+    var wages = sum(emps, function (e) { return e.salary; });
+    var upkeep = office(s).upkeep;
+    if (ev && ev.cost) addOther(s, ev.text, ev.cost);
+    s.cash += revenue - wages - upkeep; // 기타는 발생 즉시 cash에서 빠졌다
+    var other = sum(s.monthOther, function (x) { return x.amount; });
+
+    // 직원별 기여 (영업 30 / 개발 50 / 디자인 20, 같은 직무는 산출량 비율, 빈 직무·사장 몫은 사장님 줄)
+    var ownerOut = { sales: C.OWNER_SALES, dev: C.OWNER_DEV, design: 0 }, ownerContribution = 0;
+    var contrib = emps.map(function () { return 0; });
+    ROLES.forEach(function (r) {
+      var pool = revenue * C.SHARE[r], total = ownerOut[r] + roleOut(r);
+      if (total <= 0) { ownerContribution += pool; return; }
+      ownerContribution += (pool * ownerOut[r]) / total;
+      emps.forEach(function (e, i) { if (e.role === r) contrib[i] += (pool * out[i]) / total; });
+    });
+
+    // 10. 만족도 → 이직 → 파산
+    s.emptyBacklogMonths = s.backlog.length === 0 ? s.emptyBacklogMonths + 1 : 0;
+    var moodCount = emps.filter(function (e) { return e.trait === 'mood'; }).length;
+    var rows = emps.map(function (e, i) {
+      var d = C.SAT_BASE_DELTA + fx.sat + (fx.tags[C.LIKES[e.likes].tag] ? C.SAT_LIKE_MATCH : C.SAT_LIKE_MISS);
+      d += C.SAT_MOOD_BONUS * (moodCount - (e.trait === 'mood' ? 1 : 0));
+      if (s.emptyBacklogMonths >= 2) d += C.SAT_IDLE_PENALTY;
+      if (ev && ev.sat) d += ev.sat;
+      if (e.trait === 'relaxed' && d < 0) d = Math.ceil(d / 2);
+      var before = e.satisfaction;
+      e.satisfaction = clamp(before + d, 0, 100);
+      var c = Math.round(contrib[i]);
+      e.stats.lastContribution = c; e.stats.totalContribution += c; e.stats.lastOutput = Math.round(out[i] * 100) / 100;
+      e.stats.last12.push(c - e.salary); if (e.stats.last12.length > 12) e.stats.last12.shift();
+      e.monthsWorked++;
+      if (e.monthsWorked >= 3) { e.known.ability = true; e.abilityHint = [e.ability, e.ability]; }
+      else if (e.monthsWorked >= 1) e.abilityHint = [Math.max(e.abilityHint[0], e.narrowHint[0]), Math.min(e.abilityHint[1], e.narrowHint[1])];
+      var did = e.role === 'sales' ? '계약 ' + out[i].toFixed(1) + '건' : e.role === 'dev' ? '개발 ' + Math.round(out[i]) : '단가 ×' + (1 + out[i]).toFixed(2);
+      return { id: e.id, name: e.name, role: e.role, did: did, contribution: c, salary: e.salary, profit: c - e.salary, satisfaction: e.satisfaction, satDelta: e.satisfaction - before };
+    });
+    var quits = [];
+    s.employees = emps.filter(function (e) {
+      var risk = quitRisk(e);
+      if (risk > 0 && rng() < risk) { quits.push(e.name); return false; }
+      return true;
+    });
+    if (quits.length) s.employees.forEach(function (e) { e.satisfaction = clamp(e.satisfaction + C.SAT_QUIT_OTHERS * quits.length, 0, 100); });
+    var negotiations = [];
+    s.employees.forEach(function (e) {
+      if (e.monthsWorked > 0 && e.monthsWorked % C.NEGO.everyMonths === 0) { e.negotiation = negotiationOffer(s, e); negotiations.push(e.id); }
+    });
+
+    s.negMonths = s.cash < 0 ? s.negMonths + 1 : 0;
+    s.history.push({ month: s.month, revenue: revenue, wages: wages, upkeep: upkeep, other: other, cash: s.cash });
+    if (s.history.length > C.MONTHS) s.history.shift();
+    if (ev && ev.abilityBoost) s.pressBoost = true;
+
+    var report = {
+      month: s.month, cashStart: cashStart, cashEnd: s.cash, revenue: revenue, wages: wages, upkeep: upkeep, other: other,
+      otherItems: s.monthOther, profit: s.cash - cashStart, newContracts: nNew - missed, missed: missed,
+      completed: completed.length, cancelled: cancelled.length, backlog: s.backlog.length, salesE: E, devP: P, D: D, collab: collab,
+      event: ev ? { id: ev.id, text: ev.text } : null, employees: rows, ownerContribution: Math.round(ownerContribution),
+      quits: quits, negotiations: negotiations, warning: s.negMonths === 1,
+    };
+
+    if (s.negMonths >= C.BANKRUPT_MONTHS) s.over = 'bankrupt';
+    else if (s.month >= C.MONTHS) s.over = 'complete';
+    else { s.month++; genApplicants(s, rng); }
+    s.monthStartCash = s.cash; s.monthOther = [];
+    report.ending = s.over ? checkEnding(s) : null;
+    return { state: s, report: report };
+  }
+
+  function quitRisk(e) {
+    return Math.max(0, (C.QUIT_LINE - e.satisfaction) / 100) * (C.TRAITS[e.trait].quitMul || 1);
+  }
+  function gradeOf(cash) {
+    for (var i = 0; i < C.GRADES.length; i++) if (cash >= C.GRADES[i][1]) return C.GRADES[i][0];
+    return C.GRADE_BELOW;
+  }
+  function checkEnding(state) {
+    if (!state.over) return { over: false };
+    return { over: true, type: state.over, grade: state.over === 'complete' ? gradeOf(state.cash) : null, cash: state.cash, month: state.month };
+  }
+
+  // ---------- 렌더러용 뷰 (render.js 계약) ----------
+  function viewModel(state) {
+    var b = C.BEHAVIOR;
+    return {
+      officeLevel: state.officeLevel,
+      furniture: state.furniture.slice(),
+      employees: state.employees.map(function (e) {
+        var t = e.trait, work = b.work + (t === 'diligent' ? 20 : t === 'ambitious' ? 10 : 0);
+        var rest = b.rest + (e.satisfaction < C.QUIT_LINE ? 20 : 0) + (t === 'relaxed' ? 15 : t === 'genius' ? 10 : 0);
+        var talk = b.talk + (t === 'mood' ? 20 : 0), wander = b.wander + (t === 'genius' ? 10 : 0);
+        var tot = work + rest + talk + wander;
+        return {
+          id: e.id, name: e.name, role: e.role, look: e.look, personality: t, satisfaction: e.satisfaction,
+          restBias: Math.round((rest / tot) * 1000) / 1000, talkBias: Math.round((talk / tot) * 1000) / 1000,
+        };
+      }),
+    };
+  }
+
+  OG.logic = {
+    makeRng: makeRng, newGame: newGame, makeApplicants: makeApplicants, askQuestion: askQuestion, acceptChance: acceptChance,
+    offerSalary: offerSalary, fire: fire, buyFurniture: buyFurniture, sellFurniture: sellFurniture, buyOffice: buyOffice,
+    settleMonth: settleMonth, salaryNegotiation: salaryNegotiation, checkEnding: checkEnding, viewModel: viewModel,
+    quitRisk: quitRisk, gradeOf: gradeOf,
+  };
+})();
+
+</script>
+<script>
+// 역할: 사무실 캔버스 렌더러. 2:1 아이소 타일(64x32) 사무실 4단계, 가구, 직원 캐릭터(부위별 리깅), BFS 이동·행동(idle/walk/work/rest/talk), 카메라(자동 맞춤+휠/핀치/드래그).
+// 입력: viewModel = { officeLevel, furniture[], employees[{id,name,role,look,personality,satisfaction,restBias,talkBias}] }  (logic.js가 만든다)
+// 그림 규격은 design/mockup.html(승인 시안)과 동일. 외부 에셋 없음. 행동은 시각 연출 전용(정산 무관).
+(function () {
+  globalThis.OG = globalThis.OG || {};
+
+  // ---------- ✏️ 수정 포인트: 수치 ----------
+  const CS = 0.67;            // ✏️ 수정 포인트: 캐릭터 크기 (시안 96px → 약 64px)
+  const SPEED = 1.2;          // ✏️ 수정 포인트: 이동 속도 (타일/초, SPEC §7-2)
+  const WALK_CYCLE_TILES = 0.75; // ✏️ 수정 포인트: 걸음 한 사이클 거리(타일)
+  const ZOOM_MIN = 0.6, ZOOM_MAX = 2.5; // ✏️ 수정 포인트: 확대 범위
+  const WALL_H = 128, PART_H = 44;      // ✏️ 수정 포인트: 벽 높이 / 휴게실 칸막이 높이
+  const DUR = { work: [8, 15], rest: [5, 10], talk: [4, 6], idle: [2, 4] }; // ✏️ 수정 포인트: 행동 지속(초, SPEC §7-1)
+  const W_BASE = { work: 60, rest: 15, talk: 10, wander: 15 };             // ✏️ 수정 포인트: 행동 가중치(SPEC §7-2)
+  const REST_BIAS_GAIN = 30, TALK_BIAS_GAIN = 30, LOW_SAT = 40, LOW_SAT_REST = 20; // ✏️ 수정 포인트: 성향 보정
+
+  // ✏️ 수정 포인트: 사무실 4단계 레이아웃 (SPEC §6-2). desks=[[c,r]] 책상 자리(2x2칸: 의자줄 r, 책상줄 r+1),
+  // door=왼쪽 벽 문 y칸, slots=가구 칸(소파→커피→책장→나머지 순으로 첫 빈 칸에 놓임), part=휴게실 칸막이(x선, gap=통로 y칸)
+  // 한계: 가구 칸은 손으로 정한 좌표. 칸을 바꾸면 render-demo의 "배치검사" 버튼(OG.Render._check, 전 조합 겹침·도달성 검사)을 다시 돌릴 것. 가구가 칸 수보다 많으면 남는 것은 그리지 않는다.
+  const ANY = ['plant', 'lamp', 'chair', 'shelf', 'coffee', 'sofa'], BD = ['board']; // 바닥 칸은 화이트보드 빼고 무엇이든 받는다
+  // 칸 순서가 곧 배정 순서: 소파→커피→책장→나머지. 그래서 바닥 칸 앞 2개는 소파·커피(앞 칸이 비는 곳), 뒤 칸은 책장·소품 크기면 된다. 벽 칸(wx)은 화이트보드 전용.
+  // 바닥 칸 수 = config slots(그중 화이트보드 1칸은 벽 칸). 칸 목록이 slots+1개인 이유: 화이트보드 없이 slots개를 다 사도 바닥에 다 놓이게.
+  const LEVELS = [null,
+    { w: 6, h: 6, door: 4, desks: [[0, 0], [2, 0], [4, 3]], win: [[.7, 1.9]],
+      slots: [{ wx: 2.1, k: BD }, { x: .05, y: 2.0, k: ANY }, { x: 2.2, y: 2.0, k: ANY }, { x: 5.5, y: 1.8, k: ANY }, { x: 5.0, y: 5.2, k: ANY }] },
+    { w: 8, h: 8, door: 6, desks: [[0, 0], [2, 0], [4, 0], [2, 3], [4, 3]], win: [[.6, 1.9], [4.3, 5.6]],
+      slots: [{ wx: 2.1, k: BD }, { x: 2.2, y: 5.6, k: ANY }, { x: 5.0, y: 5.6, k: ANY }, { x: .05, y: 3.0, k: ANY }, { x: 7.3, y: 2.3, k: ANY }, { x: .3, y: 5.0, k: ANY }, { x: 6.5, y: 4.5, k: ANY }] },
+    { w: 10, h: 10, door: 8, desks: [[0, 0], [2, 0], [4, 0], [6, 0], [2, 3], [4, 3], [6, 3], [8, 3]], win: [[.6, 1.9], [3.2, 4.5], [5.6, 6.9]],
+      slots: [{ wx: 3.0, k: BD }, { x: 2.2, y: 6.2, k: ANY }, { x: 6.0, y: 6.2, k: ANY }, { x: .05, y: 2.2, k: ANY }, { x: 9.3, y: 2.3, k: ANY }, { x: .3, y: 5.3, k: ANY }, { x: 9.3, y: 5.9, k: ANY }, { x: 4.3, y: 8.3, k: ANY }, { x: 7.6, y: 8.3, k: ANY }] },
+    { w: 13, h: 12, door: 10, part: { x: 9, gap: 5 },
+      desks: [[0, 0], [2, 0], [4, 0], [6, 0], [0, 3], [2, 3], [4, 3], [6, 3], [0, 6], [2, 6], [4, 6], [6, 6]], win: [[.6, 1.9], [3.2, 4.5], [5.8, 7.1]],
+      slots: [{ wx: 3.0, k: BD }, { x: 9.2, y: 8.0, k: ANY }, { x: 11.2, y: 2.0, k: ANY }, { x: .05, y: 8.0, k: ANY }, { x: 11.0, y: .4, k: ANY }, { x: 12.3, y: 4.3, k: ANY }, { x: .3, y: 5.3, k: ANY },
+        { x: 10.4, y: 5.2, k: ANY }, { x: 12.3, y: 7.3, k: ANY }, { x: 12.3, y: 10.3, k: ANY }, { x: 8.0, y: 10.3, k: ANY }] }
+  ];
+  const FURN_DIM = { plant: [.38, .38], lamp: [.3, .3], chair: [.5, .45], shelf: [.4, 1.2], coffee: [.65, 1.4], sofa: [.8, 1.8] };
+  const HAIR_COLORS = ['#5B3A2E', '#2F2A33', '#8A5A3B', '#3E2F28']; // 머리색: viewModel에 없으므로 id로 정함
+
+  // ---------- 팔레트·투영 (시안과 동일) ----------
+  const C = { ink: '#3B2A24', line: '#5A3E36', cream: '#FFF6E9', paper: '#FFFDF8', floorA: '#EDCFA4', floorB: '#E6C493', carA: '#CFE0CC', carB: '#C4D8C1',
+    wood: '#C8905F', woodTop: '#D9A675', teal: '#2F6F62', sage: '#8DB596', leaf: '#5E9A6B', terra: '#D9774F', sky: '#8DB8D9', butter: '#F2C85B',
+    skin: '#F6D3B8', pants: '#5B6380', shoe: '#4A3A34', metal: '#8A8F99', dark: '#4E4A52', fabric: '#5E8F86' };
+  const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const mixM = new Map();
+  function mix(a, b, t) { const key = a + b + t, m = mixM.get(key); if (m) return m; const A = hx(a), B = hx(b);
+    const r = '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); mixM.set(key, r); return r; }
+  const shM = new Map();
+  const sh = c => { if (Array.isArray(c)) return c; let r = shM.get(c); if (!r) { r = [mix(c, '#ffffff', .28), c, mix(c, C.ink, .22)]; shM.set(c, r); } return r; };
+  const iso = (x, y, z = 0) => [(x - y) * 32, (x + y) * 16 - z];
+
+  let g; // 현재 그리는 컨텍스트
+  function poly(a, fill, stroke = C.line, lw = 1.5) {
+    g.beginPath(); g.moveTo(a[0][0], a[0][1]); for (let i = 1; i < a.length; i++) g.lineTo(a[i][0], a[i][1]); g.closePath();
+    if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = lw; g.strokeStyle = stroke; g.stroke(); }
+  }
+  function box(x, y, w, d, z0, h, c) {
+    const t = sh(c), z1 = z0 + h;
+    poly([iso(x, y + d, z0), iso(x + w, y + d, z0), iso(x + w, y + d, z1), iso(x, y + d, z1)], t[1]);
+    poly([iso(x + w, y, z0), iso(x + w, y + d, z0), iso(x + w, y + d, z1), iso(x + w, y, z1)], t[2]);
+    poly([iso(x, y, z1), iso(x + w, y, z1), iso(x + w, y + d, z1), iso(x, y + d, z1)], t[0]);
+  }
+  function flat(x, y, w, d, z, fill, stroke = null, lw = 1) { poly([iso(x, y, z), iso(x + w, y, z), iso(x + w, y + d, z), iso(x, y + d, z)], fill, stroke, lw); }
+  function line(a, b, col, wd = 1.5) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = col; g.lineWidth = wd; g.lineCap = 'round'; g.stroke(); g.lineCap = 'butt'; }
+  function circ(x, y, r, f) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = f; g.fill(); }
+
+  // ---------- 가구 (시안 F.* 이식) ----------
+  const F = {
+    desk(ox, oy) { const W = 1.6, D = .75, cab = ox + .06, cy = oy + D - .06, dk = mix(C.wood, C.ink, .4);
+      box(cab, oy + .06, .44, D - .12, 0, 34, C.wood); box(ox + W - .14, oy + .04, .1, D - .08, 0, 34, C.wood);
+      line(iso(cab + .04, cy, 12), iso(cab + .4, cy, 12), dk); line(iso(cab + .04, cy, 23), iso(cab + .4, cy, 23), dk);
+      for (const z of [6, 17.5, 29]) line(iso(cab + .17, cy, z), iso(cab + .27, cy, z), C.line, 2.4);
+      box(ox, oy, W, D, 34, 5, C.woodTop); box(ox + .92, oy + .06, .44, .18, 39, 2, '#EDE7DF');
+      box(ox + .34, oy + .42, .36, .24, 39, 2, C.dark); box(ox + .47, oy + .5, .1, .08, 41, 8, C.dark);
+      box(ox + .18, oy + .5, .7, .08, 48, 30, ['#3F3B43', '#D9D2CA', '#B8AFA6']); box(ox + 1.4, oy + .48, .1, .1, 39, 8, C.terra); },
+    chair(ox, oy, col = C.fabric) { box(ox + .05, oy + .19, .4, .08, 0, 3, C.dark); box(ox + .21, oy + .03, .08, .4, 0, 3, C.dark); box(ox + .21, oy + .18, .08, .08, 3, 12, C.metal);
+      box(ox, oy, .5, .45, 15, 6, col); box(ox + .02, oy - .04, .46, .09, 21, 26, col); },
+    sofa(ox, oy) { const c = C.sage, cu = mix(c, '#ffffff', .18);
+      box(ox, oy, .8, 1.8, 0, 12, mix(c, C.ink, .18)); box(ox, oy, .8, .2, 12, 16, c); box(ox, oy + .2, .24, 1.4, 12, 30, c);
+      box(ox + .24, oy + .2, .56, .7, 12, 7, cu); box(ox + .24, oy + .9, .56, .7, 12, 7, cu); },
+    sofaFront(ox, oy) { box(ox, oy + 1.6, .8, .2, 12, 16, C.sage); },
+    coffee(ox, oy) { const x2 = ox + .65;
+      box(ox, oy, .65, 1.4, 0, 34, C.wood); line(iso(x2, oy + .7, 4), iso(x2, oy + .7, 30), mix(C.wood, C.ink, .45));
+      line(iso(x2, oy + .6, 16), iso(x2, oy + .6, 22), C.line, 2.4); line(iso(x2, oy + .8, 16), iso(x2, oy + .8, 22), C.line, 2.4);
+      box(ox - .02, oy - .02, .69, 1.44, 34, 4, '#EFE7DC'); box(ox + .08, oy + .22, .42, .52, 38, 30, C.dark); box(ox + .08, oy + .22, .42, .52, 68, 4, '#6A6570');
+      poly([iso(ox + .5, oy + .34, 46), iso(ox + .5, oy + .62, 46), iso(ox + .5, oy + .62, 58), iso(ox + .5, oy + .34, 58)], '#2B282F');
+      const p = iso(ox + .5, oy + .68, 62); circ(p[0], p[1], 2, C.butter);
+      box(ox + .52, oy + .42, .1, .1, 38, 6, '#FFFDF8'); box(ox + .2, oy + 1.0, .14, .14, 38, 12, C.sky); box(ox + .24, oy + 1.04, .06, .06, 50, 3, C.line); },
+    plant(ox, oy) { box(ox, oy, .38, .38, 0, 20, C.terra); flat(ox + .04, oy + .04, .3, .3, 20, '#7A5642', null);
+      const [cx, cy] = iso(ox + .19, oy + .19, 20), L = [[-9, -9, 10], [9, -11, 10], [0, -21, 12], [-7, -31, 8], [7, -30, 8]];
+      for (const [dx, dy, r] of L) circ(cx + dx, cy + dy, r + 1.5, C.line);
+      for (const [dx, dy, r] of L) circ(cx + dx, cy + dy, r, mix(C.leaf, C.ink, .15));
+      for (const [dx, dy, r] of L) circ(cx + dx - r * .22, cy + dy - r * .25, r * .72, C.leaf); },
+    lamp(ox, oy) { const [cx, cy] = iso(ox + .15, oy + .15, 0);
+      box(ox + .02, oy + .02, .26, .26, 0, 4, C.dark); line([cx, cy - 3], [cx, cy - 50], C.line, 3.4); line([cx, cy - 3], [cx, cy - 50], C.metal, 1.6);
+      g.beginPath(); g.moveTo(cx - 12, cy - 48); g.lineTo(cx + 12, cy - 48); g.lineTo(cx + 7, cy - 66); g.lineTo(cx - 7, cy - 66); g.closePath();
+      g.fillStyle = C.butter; g.fill(); g.strokeStyle = C.line; g.lineWidth = 1.5; g.stroke(); },
+    shelf(ox, oy) { const d = .4, L = 1.2, X = ox + d, cols = ['#D9774F', '#8DB8D9', '#F2C85B', '#2F6F62', '#F2B8A2']; box(ox, oy, d, L, 0, 76, C.wood);
+      for (const z of [4, 28, 52]) { let y = oy + .1, i = 0;
+        while (y < oy + L - .2) { const w = .1 + (i * 37 % 7) * .012, hh = 14 + (i * 13 % 3) * 3; poly([iso(X, y, z + 2), iso(X, y + w, z + 2), iso(X, y + w, z + 2 + hh), iso(X, y, z + 2 + hh)], cols[(i + z) % 5], C.line, 1); y += w + .02; i++; }
+        line(iso(X, oy + .04, z + 1), iso(X, oy + L - .04, z + 1), mix(C.wood, C.ink, .4), 2); } },
+    windowL(y1, y2, z1, z2) { const fr = [iso(0, y1, z1), iso(0, y2, z1), iso(0, y2, z2), iso(0, y1, z2)], m = .1,
+        gl = [iso(0, y1 + m, z1 + 6), iso(0, y2 - m, z1 + 6), iso(0, y2 - m, z2 - 6), iso(0, y1 + m, z2 - 6)], ym = (y1 + y2) / 2, zm = (z1 + z2) / 2;
+      poly(fr, C.paper); poly(gl, '#CFE6F3'); line(iso(0, ym, z1 + 6), iso(0, ym, z2 - 6), C.paper, 3); line(iso(0, y1 + m, zm), iso(0, y2 - m, zm), C.paper, 3);
+      line(iso(0, y1 + .3, z2 - 14), iso(0, y1 + .5, z2 - 24), '#FFFFFF', 3); box(0, y1 - .06, .12, y2 - y1 + .12, z1 - 5, 5, '#FCF5EA'); },
+    boardR(x1, x2, z1, z2) { poly([iso(x1, 0, z1), iso(x2, 0, z1), iso(x2, 0, z2), iso(x1, 0, z2)], '#FFFFFF');
+      for (const [bx, h] of [[.35, 14], [.65, 22], [.95, 30]]) poly([iso(x1 + bx, 0, z1 + 8), iso(x1 + bx + .18, 0, z1 + 8), iso(x1 + bx + .18, 0, z1 + 8 + h), iso(x1 + bx, 0, z1 + 8 + h)], C.sky, C.line, 1);
+      g.beginPath(); [[.3, 24], [.6, 30], [.9, 36], [1.15, 40]].forEach(([a, z], i) => { const p = iso(x1 + a, 0, z1 + z); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
+      g.strokeStyle = C.terra; g.lineWidth = 2.4; g.stroke();
+      for (const [nx, nz, c] of [[1.45, z2 - 20, C.butter], [1.7, z2 - 16, '#F2B8A2'], [1.5, z2 - 36, '#BFDCEF']]) poly([iso(x1 + nx, 0, nz - 10), iso(x1 + nx + .2, 0, nz - 10), iso(x1 + nx + .2, 0, nz), iso(x1 + nx, 0, nz)], c, C.line, 1);
+      box(x1 + .1, 0, x2 - x1 - .2, .08, z1 - 4, 4, '#D9D2CA'); },
+    clockR(x, z) { const [cx, cy] = iso(x, 0, z); g.save(); g.transform(1, .5, 0, 1, cx, cy); circ(0, 0, 11, C.paper); g.beginPath(); g.arc(0, 0, 11, 0, 7);
+      g.strokeStyle = C.line; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -7); g.moveTo(0, 0); g.lineTo(5, 0); g.lineCap = 'round'; g.stroke(); g.restore(); }
+  };
+
+  // ---------- 캐릭터 (시안 PART 이식, 부위별 리깅) ----------
+  function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function sR(x, y, w, h, r, c) { rr(x, y, w, h, r); g.fillStyle = mix(c, C.ink, .2); g.fill(); rr(x, y, w - 3, h - 2.5, r); g.fillStyle = c; g.fill();
+    rr(x, y, w, h, r); g.lineWidth = 1.6; g.strokeStyle = C.line; g.stroke(); }
+  function sC(cx, cy, r, c) { circ(cx, cy, r, mix(c, C.ink, .18)); circ(cx - 1.6, cy - 1.6, r - 2.4, c); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.lineWidth = 1.6; g.strokeStyle = C.line; g.stroke(); }
+  function ell(cx, cy, rx, ry, fill, alpha = 1) { const o = g.globalAlpha; g.globalAlpha = o * alpha; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.fillStyle = fill; g.fill(); g.globalAlpha = o; }
+  const HAIR = { // ✏️ 수정 포인트: 헤어 (머리 중심 기준, 반지름 20)
+    bob: { f: 'M-21,6 C-24,-14 -12,-23 1,-23 C14,-23 24,-13 21,6 L21,11 C19,13 16,13 15,10 L15,-5 C8,-7 3,-11 0,-15 C-3,-10 -9,-6 -15,-5 L-15,10 C-16,13 -20,13 -21,11 Z',
+      b: 'M-21,6 C-24,-14 -12,-23 1,-23 C14,-23 24,-13 21,6 L21,12 C20,15 14,16 0,16 C-14,16 -20,15 -21,12 Z' },
+    short: { f: 'M-20,-1 C-22,-16 -10,-23 1,-23 C12,-23 22,-16 20,-1 C18,-7 13,-10 7,-11 C4,-8 -3,-8 -7,-11 C-12,-9 -17,-6 -20,-1 Z M-1,-22 C0,-29 7,-31 10,-27 C6,-26 4,-24 3,-22 Z',
+      b: 'M-20,3 C-22,-16 -10,-23 1,-23 C12,-23 22,-16 20,3 C18,9 12,11 0,11 C-12,11 -18,9 -20,3 Z M-1,-22 C0,-29 7,-31 10,-27 C6,-26 4,-24 3,-22 Z' },
+    bun: { f: 'M-21,4 C-23,-15 -11,-23 1,-23 C13,-23 23,-15 21,4 C19,-3 15,-7 10,-9 C6,-6 0,-6 -3,-10 C-8,-6 -14,-4 -21,4 Z',
+      b: 'M-21,6 C-23,-15 -11,-23 1,-23 C13,-23 23,-15 21,6 C19,12 13,14 0,14 C-13,14 -19,12 -21,6 Z' }
+  };
+  HAIR.long = { f: 'M-21,6 C-24,-14 -12,-23 1,-23 C14,-23 24,-13 21,6 L22,24 C20,27 15,27 14,24 L15,-5 C8,-7 3,-11 0,-15 C-3,-10 -9,-6 -15,-5 L-14,24 C-15,27 -20,27 -22,24 Z',
+    b: 'M-22,6 C-24,-14 -12,-23 1,-23 C14,-23 24,-13 22,6 L22,26 C20,29 14,29 0,29 C-14,29 -20,29 -22,26 Z' };
+  HAIR.curly = { f: 'M-22,2 C-28,-8 -24,-22 -12,-24 C-8,-30 6,-30 10,-24 C22,-24 28,-8 22,2 C19,-4 15,-8 10,-10 C6,-7 0,-7 -3,-11 C-8,-7 -14,-5 -22,2 Z',
+    b: 'M-22,6 C-30,-8 -24,-22 -12,-24 C-8,-30 6,-30 10,-24 C22,-24 30,-8 22,6 C24,14 14,16 0,16 C-14,16 -24,14 -22,6 Z' };
+  HAIR.pony = { f: 'M-20,-1 C-22,-16 -10,-23 1,-23 C12,-23 22,-16 20,-1 C18,-7 13,-10 7,-11 C4,-8 -3,-8 -7,-11 C-12,-9 -17,-6 -20,-1 Z',
+    b: 'M-20,3 C-22,-16 -10,-23 1,-23 C12,-23 22,-16 20,3 C18,9 12,11 0,11 C-12,11 -18,9 -20,3 Z' };
+  const HAIR_OK = Object.keys(HAIR), PROP_OK = ['glasses', 'tie', 'pencil', 'headphones', 'mug'];
+  const normLook = (l, id) => { l = l || {}; return { hair: HAIR_OK.includes(l.hair) ? l.hair : 'short', hc: HAIR_COLORS[hashId(id || l.hair || 'x') % HAIR_COLORS.length], shirt: /^#[0-9a-fA-F]{6}$/.test(l.shirt) ? l.shirt : C.sky, prop: PROP_OK.includes(l.prop) ? l.prop : null }; };
+  const HP = {}; for (const k in HAIR) HP[k] = { f: new Path2D(HAIR[k].f), b: new Path2D(HAIR[k].b) };
+  function hairShape(o, v) { const p = HP[o.hair][v]; g.fillStyle = o.hc; g.fill(p); g.lineWidth = 1.6; g.strokeStyle = C.line; g.stroke(p);
+    g.beginPath(); g.moveTo(-13, -15); g.bezierCurveTo(-9, -19, -4, -21, 1, -21); g.strokeStyle = mix(o.hc, '#ffffff', .35); g.lineWidth = 2.4; g.lineCap = 'round'; g.stroke(); g.lineCap = 'butt'; }
+  function face(o, eyeS, closed, mouth) {
+    if (closed) { g.strokeStyle = C.ink; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(-7, 4.5); g.quadraticCurveTo(-4, 7, -1, 4.5); g.moveTo(6.3, 4.5); g.quadraticCurveTo(8.9, 6.8, 11.5, 4.5); g.stroke(); g.lineCap = 'butt'; }
+    else { g.save(); g.translate(0, 2); g.scale(1, eyeS); ell(-4, 0, 2.3, 3.1, C.ink); ell(9, 0, 2.1, 3, C.ink); ell(-4.8, -1.2, .9, .9, '#fff'); ell(8.3, -1.2, .8, .8, '#fff'); g.restore(); }
+    ell(-10, 9, 3.6, 2.2, '#F09C86', .75); ell(14.5, 9, 2.6, 2, '#F09C86', .75);
+    g.beginPath(); g.moveTo(1.5, 10); g.quadraticCurveTo(4, 12.2, 6.5, 10); g.strokeStyle = C.ink; g.lineWidth = 1.6; g.lineCap = 'round'; g.stroke(); g.lineCap = 'butt';
+    if (mouth) { ell(4, 11, 2.6, 2.4, '#9C4A3C'); g.beginPath(); g.ellipse(4, 11, 2.6, 2.4, 0, 0, 7); g.lineWidth = 1; g.strokeStyle = C.ink; g.stroke(); }
+    if (o.prop === 'glasses') { g.fillStyle = 'rgba(255,255,255,.25)'; g.strokeStyle = C.ink; g.lineWidth = 1.3;
+      for (const [x, r] of [[-4, 4.8], [9, 4.5]]) { g.beginPath(); g.arc(x, 2, r, 0, 7); g.fill(); g.stroke(); } g.beginPath(); g.moveTo(.8, 1.5); g.lineTo(4.4, 1.5); g.stroke(); }
+  }
+  function head(o, p) {
+    if (o.hair === 'pony') sC(-19, 6, 7, o.hc);
+    if (o.hair === 'bun') { sC(2, -23, 8, o.hc);
+      if (o.prop === 'pencil') { g.save(); g.translate(2, -23); g.rotate(-30 * Math.PI / 180); g.translate(-2, 23); rr(-10, -25.5, 22, 5, 1.5); g.fillStyle = C.butter; g.fill(); g.lineWidth = 1.2; g.strokeStyle = C.line; g.stroke();
+        g.beginPath(); g.moveTo(12, -25.5); g.lineTo(17, -23); g.lineTo(12, -20.5); g.closePath(); g.fillStyle = C.skin; g.fill(); g.stroke(); g.restore(); } }
+    sC(0, 0, 20, C.skin); ell(-8, -9, 5, 3, '#fff', .35);
+    if (p.back) hairShape(o, 'b'); else { face(o, p.eyeS, p.closed, p.mouth); hairShape(o, 'f'); }
+    if (o.prop === 'headphones') { g.beginPath(); g.arc(0, -2, 21, Math.PI, 0); g.strokeStyle = C.line; g.lineWidth = 4.6; g.stroke(); g.strokeStyle = C.dark; g.lineWidth = 3; g.stroke();
+      for (const x of [-21, 21]) { g.beginPath(); g.ellipse(x, 2, 4.5, 6.5, 0, 0, 7); g.fillStyle = C.terra; g.fill(); g.lineWidth = 1.5; g.strokeStyle = C.line; g.stroke(); } }
+  }
+  function torso(o, back) { sR(-14, -58, 28, 31, 12, o.shirt); if (back) return; const d = mix(o.shirt, C.ink, .35);
+    if (o.prop === 'glasses') { g.strokeStyle = d; g.lineWidth = 2; g.beginPath(); g.moveTo(-7, -57); g.quadraticCurveTo(0, -50, 9, -57); g.stroke(); g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(-1, -53); g.lineTo(-1, -47); g.moveTo(5, -53); g.lineTo(5, -47); g.stroke(); g.lineCap = 'butt'; }
+    if (o.prop === 'tie') { g.beginPath(); g.moveTo(-5, -58); g.lineTo(2, -52); g.lineTo(9, -58); g.closePath(); g.fillStyle = '#FFFDF8'; g.fill(); g.lineWidth = 1.2; g.strokeStyle = C.line; g.stroke();
+      g.beginPath(); g.moveTo(.5, -53); g.lineTo(3.5, -53); g.lineTo(5, -41); g.lineTo(2, -37); g.lineTo(-1, -41); g.closePath(); g.fillStyle = C.butter; g.fill(); g.stroke(); }
+    if (o.prop === 'pencil') { g.strokeStyle = '#FFFDF8'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-6, -57); g.quadraticCurveTo(1, -51, 9, -57); g.stroke(); const ga = g.globalAlpha; g.globalAlpha = ga * .35; rr(2, -46, 8, 7, 2); g.fillStyle = d; g.fill(); g.globalAlpha = ga; }
+  }
+  const D2R = Math.PI / 180, cosw = (t, per) => .5 - .5 * Math.cos(2 * Math.PI * t / per); // 0→1→0 파형
+  // a: 에이전트(t 애니시간, wph 걷기 위상, sitAmt 앉음 0~1). reduce면 호흡·깜빡임·끄덕임·zz만 끈다(이동·걷기는 그대로)
+  function drawRig(a, o, reduce) {
+    const t = a.t, act = a.act, walking = a.mode === 'walk', sit = a.sitAmt;
+    g.save(); g.scale(CS, CS);
+    ell(0, 0, 17, 5, C.ink, .18);                                  // 그림자: 발밑 고정(몸 흔들림과 무관)
+    g.translate(0, 12 * sit); if (a.flip) g.scale(-1, 1);
+    let legF = 0, legB = 0, liftF = 0, liftB = 0, armF = 0, armB = 0, upY = 0, upRot = 0, hdRot = 0, closed = false, mouth = false, mug = false, lf = 0, lb = 0;
+    const breathe = reduce ? 0 : -1.2 * cosw(t, 2.6);
+    if (walking) { const c = Math.cos(2 * Math.PI * a.wph), s = Math.sin(2 * Math.PI * a.wph);
+      legF = 18 * c; legB = -18 * c; liftF = 2.5 * Math.max(0, s); liftB = 2.5 * Math.max(0, -s); armF = -16 * c; armB = 16 * c; upY = -(1 - Math.cos(4 * Math.PI * a.wph)); }
+    else if (act === 'work') { const v = cosw(t, .3), v2 = cosw(t + .15, .3); armF = 40 - 9 * v; armB = -(40 - 9 * v2); upY = breathe; lf = -1.5 * v; lb = -1.5 * v2; }
+    else if (act === 'rest') { upRot = -8; upY = reduce ? 0 : -1.2 * cosw(t, 3.6); armF = 26; armB = -20; closed = true; }
+    else if (act === 'coffee') { armF = -75; upY = breathe; mug = true; }
+    else if (act === 'talk') { hdRot = reduce ? 0 : 3 * cosw(t, .72); armF = -22 - 24 * cosw(t, 1.1); mouth = (t % .36) < .18; upY = breathe; }
+    else upY = breathe;
+    const ph = ((t + a.seed * 4.2) % 4.2) / 4.2, eyeS = !reduce && ph > .93 && ph < .99 ? .12 : 1, ls = 1 - .55 * sit;
+    const leg = (x, ang, lift) => { g.save(); g.translate(x, -30 - lift); g.rotate(ang * D2R); g.scale(1, ls); sR(-4.5, -3, 9, 25, 4.5, C.pants);
+      g.beginPath(); g.ellipse(1.5, 24.5, 5.8, 3.6, 0, 0, 7); g.fillStyle = C.shoe; g.fill(); g.lineWidth = 1.4; g.strokeStyle = C.line; g.stroke(); g.restore(); };
+    leg(-5.5, legB, liftB); leg(5.5, legF, liftF);
+    g.save(); g.translate(0, -30 + upY); g.rotate(upRot * D2R); g.translate(0, 30);
+    const arm = (x, ang, dy, isMug) => { g.save(); g.translate(x, -54 + dy); g.rotate(ang * D2R); sR(-4, -3, 8, 17, 4, o.shirt); sC(0, 16.5, 4.3, C.skin);
+      if (isMug) { rr(-3, 12, 7, 8, 2); g.fillStyle = '#FFFDF8'; g.fill(); g.lineWidth = 1.2; g.strokeStyle = C.line; g.stroke(); } g.restore(); };
+    arm(-13, armB, lb);
+    torso(o, a.back);
+    g.save(); g.translate(0, -56); g.rotate(hdRot * D2R); g.translate(0, -20); head(o, { back: a.back, eyeS, closed, mouth }); g.restore();
+    arm(13, armF, lf, mug || o.prop === 'mug');
+    g.restore(); g.restore();
+  }
+
+  // ---------- 말풍선·이름표 ----------
+  function bubble(x, y, kind, t) {
+    g.save(); g.translate(x, y); g.scale(.8, .8);
+    if (kind === 'zz') { const b = cosw(t, 2.4); g.globalAlpha = Math.min(1, b * 2.2); g.fillStyle = C.teal; g.font = '800 14px system-ui,sans-serif'; g.fillText('z', 8, -2 - 8 * b); g.font = '800 10px system-ui,sans-serif'; g.fillText('z', 18, -12 - 8 * b); }
+    else { g.beginPath(); g.moveTo(-16, -11); g.arcTo(19, -11, 19, 11, 7); g.arcTo(19, 11, -23, 11, 7); g.lineTo(-10, 11); g.lineTo(-17, 17); g.lineTo(-17, 11); g.arcTo(-23, 11, -23, -11, 7); g.arcTo(-23, -11, 19, -11, 7); g.closePath();
+      g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = C.line; g.stroke();
+      for (let i = 0; i < 3; i++) { g.globalAlpha = .25 + .75 * cosw(t + i * .15, 1); circ(-9 + i * 8, 0, 2.2, C.ink); } }
+    g.restore();
+  }
+
+  // ---------- 레이아웃: 가구 배치·막힌 칸·목적지 ----------
+  function buildLayout(level, owned) {
+    const lv = LEVELS[level], W = lv.w, H = lv.h, blocked = new Uint8Array(W * H), items = [], spots = [];
+    const inRoom = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+    const blockRect = (x, y, w, d) => { for (let ty = Math.floor(y); ty <= Math.floor(y + d - 1e-6); ty++) for (let tx = Math.floor(x); tx <= Math.floor(x + w - 1e-6); tx++) if (inRoom(tx, ty)) blocked[ty * W + tx] = 1; };
+    const desks = lv.desks.map(([c, r]) => { blockRect(c + .15, r + 1.05, 1.6, .75); return { c, r, dx: c + .15, dy: r + 1.05, tile: [c + 1, r], px: c + 1.15, py: r + .65 }; });
+    const used = new Set(), place = [];
+    const ORD = { sofa: 0, coffee: 1, shelf: 2 }; // 휴게 가구를 앞 칸(소파·커피 목적지가 비는 칸)에 먼저 배정
+    for (const id of owned.slice().sort((a, b) => (ORD[a] ?? 9) - (ORD[b] ?? 9))) { const si = lv.slots.findIndex((s, i) => !used.has(i) && s.k.includes(id)); if (si >= 0) { used.add(si); place.push([id, lv.slots[si]]); } }
+    for (const [id, s] of place) if (id !== 'board') blockRect(s.x, s.y, FURN_DIM[id][0], FURN_DIM[id][1]);
+    const free = (tx, ty) => inRoom(tx, ty) && !blocked[ty * W + tx];
+    for (const [id, s] of place) {
+      const x = s.x, y = s.y;
+      if (id === 'board') { items.push({ wall: 'board', x: s.wx }); continue; }
+      const key = x + y;
+      if (id === 'sofa') { items.push({ k: key + 1.0, draw: () => F.sofa(x, y) }, { k: key + 2.1, draw: () => F.sofaFront(x, y) });
+        for (const sy of [.55, 1.25]) { const cand = [[x + 1.1, y + sy], [x + .5, y - .3], [x + .5, y + 2.1]].map(([a, b]) => [Math.floor(a), Math.floor(b)]).find(([a, b]) => free(a, b));
+          if (cand) spots.push({ type: 'sofa', by: null, tile: cand, px: x + .52, py: y + sy, face: [1, 0], sit: true }); } }
+      else if (id === 'coffee') { items.push({ k: key + 1.0, draw: () => F.coffee(x, y) }); const seen = new Set();
+        for (const sy of [.5, 1.1]) { const t = [Math.floor(x + 1.15), Math.floor(y + sy)], kk = t.join(); if (free(t[0], t[1]) && !seen.has(kk)) { seen.add(kk); spots.push({ type: 'coffee', by: null, tile: t, px: t[0] + .5, py: t[1] + .5, face: [-1, 0], sit: false }); } } }
+      else if (id === 'plant') items.push({ k: key + .4, draw: () => F.plant(x, y) });
+      else if (id === 'lamp') items.push({ k: key + .3, draw: () => F.lamp(x, y) });
+      else if (id === 'chair') items.push({ k: key + .45, draw: () => F.chair(x, y, C.butter) });
+      else if (id === 'shelf') items.push({ k: key + 1.0, draw: () => F.shelf(x, y) });
+    }
+    return { lv, W, H, blocked, desks, items, spots };
+  }
+
+  function bfs(L, sx, sy, gx, gy) { // 타일 4방향 BFS → 타일 중심 좌표 배열 (시작 칸 제외). 못 가면 null
+    const { W, H, blocked, lv } = L; sx = Math.max(0, Math.min(W - 1, sx)); sy = Math.max(0, Math.min(H - 1, sy)); if (sx === gx && sy === gy) return [];
+    const prev = new Int32Array(W * H).fill(-2), start = sy * W + sx, q = [start], target = gy * W + gx; prev[start] = -1;
+    for (let qi = 0; qi < q.length && prev[target] === -2; qi++) { const c = q[qi], cx = c % W, cy = (c / W) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const n = ny * W + nx; if (prev[n] !== -2 || blocked[n]) continue;
+        if (lv.part && (cx < lv.part.x) !== (nx < lv.part.x) && cy !== lv.part.gap) continue; prev[n] = c; q.push(n); } }
+    if (prev[target] === -2) return null; const out = []; for (let c = target; c !== start; c = prev[c]) out.push({ x: c % W + .5, y: ((c / W) | 0) + .5 }); return out.reverse();
+  }
+
+  // 배치 자가검사: 단계별로 7종 중 slots개 이하의 모든 조합 → 전부 배치·겹침 없음·문→책상/휴게 목적지 도달. 문제 목록 반환(빈 배열이면 통과)
+  function check(slotsOf) {
+    const FUR = ['plant', 'lamp', 'chair', 'shelf', 'board', 'coffee', 'sofa'], bad = [];
+    for (let n = 1; n <= 4; n++) { const lv = LEVELS[n], N = slotsOf[n];
+      for (let m = 1; m < 128; m++) { const own = FUR.filter((_, i) => m >> i & 1); if (own.length > N) continue;
+        const L = buildLayout(n, own), tag = 'L' + n + ' ' + own.join('+'), put = L.items.length + (own.includes('sofa') ? -1 : 0), rects = [];
+        if (put !== own.length) bad.push(tag + ' 미배치');
+        const place = []; { const used = new Set(); for (const id of own.slice().sort((a, b) => ((id) => ({ sofa: 0, coffee: 1, shelf: 2 })[id] ?? 9)(a) - ((id) => ({ sofa: 0, coffee: 1, shelf: 2 })[id] ?? 9)(b)))
+          { const si = lv.slots.findIndex((s, i) => !used.has(i) && s.k.includes(id)); if (si >= 0) { used.add(si); if (id !== 'board') place.push([id, lv.slots[si]]); } } }
+        for (const [id, s] of place) rects.push([s.x, s.y, s.x + FURN_DIM[id][0], s.y + FURN_DIM[id][1], id]);
+        for (const d of L.desks) { rects.push([d.dx, d.dy, d.dx + 1.6, d.dy + .75, 'desk']); rects.push([d.c + .9, d.r + .35, d.c + 1.4, d.r + .8, 'chair']); }
+        for (let i = 0; i < rects.length; i++) { const a = rects[i]; if (a[0] < 0 || a[1] < 0 || a[2] > L.W || a[3] > L.H) bad.push(tag + ' 방 밖 ' + a[4]);
+          for (let j = i + 1; j < rects.length; j++) { const b = rects[j]; if (a[4] !== 'chair' && b[4] !== 'chair' && a[4] === 'desk' && b[4] === 'desk') continue;
+            if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) bad.push(tag + ' 겹침 ' + a[4] + '/' + b[4]); } }
+        const dest = [...L.desks.map(d => d.tile), ...L.spots.map(s => s.tile)];
+        for (const [x, y] of dest) if (!bfs(L, 0, lv.door, x, y)) bad.push(tag + ' 도달불가 ' + x + ',' + y);
+        for (const id of ['sofa', 'coffee']) if (own.includes(id) && !L.spots.some(s => s.type === id)) bad.push(tag + ' ' + id + ' 목적지 없음'); } }
+    return bad;
+  }
+
+  const rnd = ([a, b]) => a + Math.random() * (b - a);
+  const faceOf = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? [false, false] : [true, true]) : (dy > 0 ? [false, true] : [true, false]); // [back, flip]
+  const hashId = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+
+  // ---------- 렌더러 ----------
+  function create(canvas) {
+    const ctx = canvas.getContext('2d'), mq = matchMedia('(prefers-reduced-motion: reduce)');
+    const S = { lvNum: 1, L: null, owned: [], agents: new Map(), cam: { z: 1, px: 0, py: 0 }, cw: 300, ch: 300, dpr: 1, fade: null, nextEntry: 0, sel: null, vm: null, first: true };
+    canvas.style.touchAction = 'none';
+    S.L = buildLayout(1, []);
+
+    function setLayout(level, owned) { S.lvNum = level; S.owned = owned.slice(); S.L = buildLayout(level, owned); }
+    function freeDesk() { const used = new Set([...S.agents.values()].filter(a => !a.leaving).map(a => a.desk)); for (let i = 0; i < S.L.desks.length; i++) if (!used.has(i)) return i; return -1; }
+    function releaseSpot(a) { for (const s of S.L.spots) if (s.by === a.id) s.by = null; }
+    function applyLook(a, e) { a.vm = e; a.o = normLook(e.look, e.id); }
+
+    function newAgent(e, atSeat, delay) { // atSeat: 첫 로드는 자리에 앉아 있고, 이후 새 직원은 문으로 걸어 들어온다
+      const L = S.L, a = { id: e.id, mode: 'act', act: 'idle', x: -.8, y: L.lv.door + .5, back: false, flip: false, sitAmt: 0, sit: false, t: Math.random() * 5, seed: Math.random(), wph: 0,
+        path: [], timer: 1, desk: freeDesk(), delay: delay || 0, leaving: false, lock: null, lockT: 0, then: null, partner: null, lead: false };
+      applyLook(a, e); S.agents.set(a.id, a);
+      if (atSeat && a.desk >= 0) { const d = L.desks[a.desk]; a.x = d.px; a.y = d.py; a.sit = true; a.sitAmt = 1; a.act = 'work'; a.flip = true; a.timer = rnd(DUR.work) * Math.random(); }
+      else { a.mode = 'walk'; a.path = [{ x: .5, y: L.lv.door + .5 }]; a.then = { act: 'idle', dur: 1.5 }; }
+    }
+    function goTo(a, tile, final, then) { // 타일까지 BFS → 마지막 정확한 점(final) → 도착 후 행동
+      if (a.act === 'talk' && a.partner) endTalk(a);
+      const p = bfs(S.L, Math.floor(a.x), Math.floor(a.y), tile[0], tile[1]);
+      if (!p) { a.mode = 'act'; a.act = 'idle'; a.timer = 1.5; a.then = null; return false; }
+      if (final) p.push({ x: final[0], y: final[1] });
+      a.path = p; a.then = then; a.mode = 'walk'; a.sit = false; return true;
+    }
+    function endTalk(a) { const p = S.agents.get(a.partner); a.partner = null; a.lead = false; a.lock = null; if (a.act === 'talk') { a.act = 'idle'; a.timer = rnd([1.5, 3]); }
+      if (p) { p.partner = null; p.lead = false; p.lock = null; if (p.act === 'talk') { p.act = 'idle'; p.timer = rnd([1.5, 3]); } } }
+    function arrive(a) {
+      const th = a.then; a.mode = 'act'; a.then = null; if (!th) { a.act = 'idle'; a.timer = rnd(DUR.idle); return; }
+      if (th.face) [a.back, a.flip] = faceOf(th.face[0], th.face[1]);
+      a.sit = !!th.sit; a.act = th.act; a.timer = th.dur;
+      if (th.act === 'talk') { const p = S.agents.get(th.partner);
+        if (!p || p.lock !== a.id || p.mode !== 'act' || p.leaving) { if (p && p.lock === a.id) p.lock = null; a.act = 'idle'; a.timer = 1.5; return; } // 상대가 이미 떠남 → 취소
+        a.partner = p.id; a.lead = true; p.partner = a.id; p.lead = false; p.act = 'talk';
+        [a.back, a.flip] = faceOf(p.x - a.x, p.y - a.y); [p.back, p.flip] = faceOf(a.x - p.x, a.y - p.y); }
+    }
+    const peersOf = a => [...S.agents.values()].filter(p => p !== a && !p.leaving && p.delay <= 0 && p.mode === 'act' && (p.act === 'idle' || p.act === 'rest') && !p.lock);
+    function chooseNext(a) {
+      releaseSpot(a); const e = a.vm, sat = e.satisfaction == null ? 70 : e.satisfaction, peers = peersOf(a), L = S.L;
+      const w = { work: a.desk >= 0 ? W_BASE.work : 0, rest: W_BASE.rest + REST_BIAS_GAIN * (e.restBias || 0) + (sat < LOW_SAT ? LOW_SAT_REST : 0),
+        talk: peers.length ? W_BASE.talk + TALK_BIAS_GAIN * (e.talkBias || 0) : 0, wander: W_BASE.wander };
+      let r = Math.random() * (w.work + w.rest + w.talk + w.wander), pick = 'wander'; for (const k of ['work', 'rest', 'talk', 'wander']) { if (r < w[k]) { pick = k; break; } r -= w[k]; }
+      if (pick === 'work') { const d = L.desks[a.desk]; goTo(a, d.tile, [d.px, d.py], { act: 'work', sit: true, face: [0, 1], dur: rnd(DUR.work) }); }
+      else if (pick === 'rest') { const sp = L.spots.filter(s => !s.by);
+        if (sp.length) { const s = sp[Math.floor(Math.random() * sp.length)]; s.by = a.id; goTo(a, s.tile, [s.px, s.py], { act: s.type === 'sofa' ? 'rest' : 'coffee', sit: s.sit, face: s.face, dur: rnd(DUR.rest) }); }
+        else wander(a, rnd(DUR.rest), true); } // 소파·커피 없으면 창가(왼쪽 벽 쪽)에 서서 쉼
+      else if (pick === 'talk') { const p = peers[Math.floor(Math.random() * peers.length)], px = Math.floor(p.x), py = Math.floor(p.y);
+        const c = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([dx, dy]) => [px + dx, py + dy]).find(([x, y]) => x >= 0 && y >= 0 && x < L.W && y < L.H && !L.blocked[y * L.W + x] && !(L.lv.part && (x < L.lv.part.x) !== (px < L.lv.part.x) && y !== L.lv.part.gap));
+        if (!c) return wander(a, rnd(DUR.idle)); p.lock = a.id; p.lockT = 8;
+        if (!goTo(a, c, [c[0] + .5, c[1] + .5], { act: 'talk', partner: p.id, dur: rnd(DUR.talk) })) p.lock = null; }
+      else wander(a, rnd(DUR.idle));
+    }
+    function wander(a, dur, window) {
+      const L = S.L, tiles = []; for (let y = 0; y < L.H; y++) for (let x = window ? 1 : 0; x < (window ? 2 : L.W); x++) if (!L.blocked[y * L.W + x]) tiles.push([x, y]);
+      const t = tiles.length ? tiles[Math.floor(Math.random() * tiles.length)] : [0, L.lv.door];
+      goTo(a, t, [t[0] + .5, t[1] + .5], { act: 'idle', sit: false, face: window ? [-1, 0] : null, dur });
+    }
+
+    function updAgent(a, dt) {
+      if (a.delay > 0) { a.delay -= dt; return; }
+      a.t += dt; a.sitAmt += ((a.sit ? 1 : 0) - a.sitAmt) * Math.min(1, dt * 8);
+      if (a.lock && a.act !== 'talk') { a.lockT -= dt; if (a.lockT <= 0) a.lock = null; }
+      if (a.mode === 'walk') {
+        let step = SPEED * dt;
+        while (step > 0 && a.path.length) { const p = a.path[0], dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy);
+          if (d > .001) [a.back, a.flip] = faceOf(dx, dy);
+          if (d <= step) { a.x = p.x; a.y = p.y; a.path.shift(); step -= d; a.wph = (a.wph + d / WALK_CYCLE_TILES) % 1; }
+          else { a.x += dx / d * step; a.y += dy / d * step; a.wph = (a.wph + step / WALK_CYCLE_TILES) % 1; step = 0; } }
+        if (!a.path.length) { if (a.leaving) S.agents.delete(a.id); else arrive(a); }
+        return;
+      }
+      if (a.act === 'talk') { const p = S.agents.get(a.partner); if (!p || p.leaving) { a.partner = null; a.lead = false; a.lock = null; a.act = 'idle'; a.timer = 1.5; return; }
+        if (!a.lead) return; a.timer -= dt; if (a.timer <= 0) endTalk(a); return; } // 요청자가 대화를 끝낸다
+      a.timer -= dt;
+      if (a.timer <= 0 && !a.lock) { if (a.act !== 'idle') { a.act = 'idle'; a.timer = rnd(DUR.idle); } else chooseNext(a); }
+    }
+
+    // ---------- 외부 API ----------
+    function setView(vm) {
+      const firstCall = S.first; S.vm = vm; const lvl = Math.max(1, Math.min(4, vm.officeLevel | 0 || 1)), fur = vm.furniture || [];
+      if (firstCall) { S.first = false; setLayout(lvl, fur); }
+      else if (lvl !== S.lvNum && !S.fade) { moveOffice(lvl); return; }
+      else if (fur.join() !== S.owned.join()) { setLayout(S.lvNum, fur); for (const a of S.agents.values()) { releaseSpot(a); if (a.mode === 'act' && a.sit && a.act !== 'work') { a.sit = false; a.act = 'idle'; a.timer = 1; } } }
+      if (S.fade) return; // 이사 중에는 swapOffice가 직원을 다시 채운다
+      const ids = new Set(vm.employees.map(e => e.id));
+      for (const e of vm.employees) { const a = S.agents.get(e.id); if (a && !a.leaving) applyLook(a, e); else if (!a) { newAgent(e, firstCall, firstCall ? 0 : S.nextEntry); if (!firstCall) S.nextEntry += .8; } }
+      for (const a of S.agents.values()) if (!ids.has(a.id) && !a.leaving) leave(a);
+    }
+    function leave(a) { a.leaving = true; releaseSpot(a); if (a.partner) endTalk(a); for (const p of S.agents.values()) if (p.lock === a.id) p.lock = null;
+      a.sit = false; a.lock = null; a.then = null; const L = S.L, p = bfs(L, Math.floor(a.x), Math.floor(a.y), 0, L.lv.door);
+      a.path = (p || []).concat([{ x: .5, y: L.lv.door + .5 }, { x: -.8, y: L.lv.door + .5 }]); a.mode = 'walk'; if (a.delay > 0) S.agents.delete(a.id); }
+    function moveOffice(level) { if (!S.fade) S.fade = { phase: 'out', t: 0, level: Math.max(1, Math.min(4, level | 0)) }; }
+    function swapOffice() { S.agents.clear(); setLayout(S.fade.level, S.vm ? S.vm.furniture || [] : []); S.sel = null;
+      (S.vm ? S.vm.employees : []).forEach((e, i) => newAgent(e, false, .3 + i * .7)); }
+
+    function view() { const { W, H } = S.L, b = { x0: -H * 32, x1: W * 32, y0: -WALL_H, y1: (W + H) * 16 }; // ✏️ 수정 포인트: FIT_PAD = 사무실 둘레 여백 비율(6%)
+      const FIT_PAD = .06, pw = (b.x1 - b.x0) * FIT_PAD, ph = (b.y1 - b.y0) * FIT_PAD; b.x0 -= pw; b.x1 += pw; b.y0 -= ph; b.y1 += ph;
+      const fit = Math.min(S.cw / (b.x1 - b.x0), S.ch / (b.y1 - b.y0)), k = fit * S.cam.z, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+      return { k, ox: S.cw / 2 + S.cam.px - cx * k, oy: S.ch / 2 + S.cam.py - cy * k, b }; }
+    function clampPan() { const v = view(), mx = Math.max(0, ((v.b.x1 - v.b.x0) * v.k - S.cw) / 2 + 40), my = Math.max(0, ((v.b.y1 - v.b.y0) * v.k - S.ch) / 2 + 40);
+      S.cam.px = Math.max(-mx, Math.min(mx, S.cam.px)); S.cam.py = Math.max(-my, Math.min(my, S.cam.py)); }
+    function zoomAt(f, sx, sy) { const v = view(), nz = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, S.cam.z * f)); if (nz === S.cam.z) return;
+      const wx = (sx - v.ox) / v.k, wy = (sy - v.oy) / v.k; S.cam.z = nz; const v2 = view(); S.cam.px += sx - (wx * v2.k + v2.ox); S.cam.py += sy - (wy * v2.k + v2.oy); clampPan(); }
+    function resize() { const r = canvas.getBoundingClientRect(); S.dpr = Math.min(3, globalThis.devicePixelRatio || 1); S.cw = Math.max(50, r.width); S.ch = Math.max(50, r.height);
+      canvas.width = Math.round(S.cw * S.dpr); canvas.height = Math.round(S.ch * S.dpr); clampPan(); }
+
+    function pick(clientX, clientY) { const r = canvas.getBoundingClientRect(); return pickLocal(clientX - r.left, clientY - r.top); } // 화면 clientX/Y → 직원 id|null (탭한 직원은 이름표가 보인다)
+    function pickLocal(x, y) {
+      const v = view(), wx = (x - v.ox) / v.k, wy = (y - v.oy) / v.k; let best = null, bk = -1;
+      for (const a of S.agents.values()) { if (a.delay > 0 || a.leaving) continue; const [fx, fy] = iso(a.x, a.y);
+        if (Math.abs(wx - fx) < 16 && wy > fy - 72 * CS - 8 && wy < fy + 8 && a.x + a.y > bk) { best = a.id; bk = a.x + a.y; } }
+      S.sel = best; return best;
+    }
+
+    // 입력: 드래그 이동, 휠·핀치 확대, 탭 선택
+    const ptrs = new Map(); let down = null;
+    canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); const r = canvas.getBoundingClientRect(); ptrs.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
+      down = { x: e.clientX, y: e.clientY, moved: false, n: ptrs.size }; });
+    canvas.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; const r = canvas.getBoundingClientRect(), nx = e.clientX - r.left, ny = e.clientY - r.top;
+      if (ptrs.size === 2) { const o = [...ptrs.entries()].find(([id]) => id !== e.pointerId)[1], d0 = Math.hypot(p.x - o.x, p.y - o.y); p.x = nx; p.y = ny;
+        const d1 = Math.hypot(p.x - o.x, p.y - o.y); if (d0 > 0) zoomAt(d1 / d0, (p.x + o.x) / 2, (p.y + o.y) / 2); if (down) down.moved = true; }
+      else { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) down.moved = true; if (down && down.moved) { S.cam.px += nx - p.x; S.cam.py += ny - p.y; clampPan(); } p.x = nx; p.y = ny; } });
+    const up = e => { const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId);
+      if (down && !down.moved && down.n === 1 && e.type === 'pointerup') { const id = pickLocal(p.x, p.y); if (api.onpick) api.onpick(id); } if (!ptrs.size) down = null; };
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('wheel', e => { e.preventDefault(); const r = canvas.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    globalThis.addEventListener('resize', resize);
+
+    function update(dt) {
+      dt = Math.min(dt, .1);
+      S.nextEntry = Math.max(0, S.nextEntry - dt);
+      if (S.fade) { const f = S.fade; f.t += dt; if (f.phase === 'out' && f.t >= .35) { swapOffice(); f.phase = 'in'; f.t = 0; } else if (f.phase === 'in' && f.t >= .45) S.fade = null; }
+      for (const a of [...S.agents.values()]) updAgent(a, dt);
+    }
+
+    // ---------- 그리기 ----------
+    function drawRoom() {
+      const { W, H, lv } = S.L;
+      for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const car = lv.part && i >= lv.part.x, fa = car ? C.carA : C.floorA;
+        flat(i, j, 1, 1, 0, (i + j) % 2 ? fa : (car ? C.carB : C.floorB), null); line(iso(i, j + .5), iso(i + 1, j + .5), mix(fa, C.ink, .12), .8); }
+      flat(0, 0, W, H, 0, null, C.line, 1.5); flat(0, lv.door, 1.1, 1, 0, C.sage, null); // 문 앞 매트
+      box(0, -.2, W, .2, 0, WALL_H, ['#FCF5EA', '#F5E8D6', '#E2CDB4']); box(-.2, -.2, .2, H + .2, 0, WALL_H, ['#FCF5EA', '#EEDCC6', '#EBD9C3']);
+      poly([iso(0, 0, 0), iso(W, 0, 0), iso(W, 0, 40), iso(0, 0, 40)], '#D9E5D2'); poly([iso(0, 0, 0), iso(0, H, 0), iso(0, H, 40), iso(0, 0, 40)], '#CDDCC6');
+      poly([iso(0, 0, 0), iso(W, 0, 0), iso(W, 0, 6), iso(0, 0, 6)], '#B98A62'); poly([iso(0, 0, 0), iso(0, H, 0), iso(0, H, 6), iso(0, 0, 6)], '#A87B55');
+      for (const [a, b] of lv.win) F.windowL(a, b, 52, 108);
+      F.clockR(W - 1.3, 92); const bd = S.L.items.find(i => i.wall === 'board'); if (bd) F.boardR(bd.x, bd.x + 2, 56, 104);
+      const d = lv.door; poly([iso(0, d + .05, 0), iso(0, d + .95, 0), iso(0, d + .95, 84), iso(0, d + .05, 84)], '#3F332E', C.line, 2);
+      line(iso(0, d + .02, 86), iso(0, d + .98, 86), C.wood, 4); line(iso(0, d + .05, 0), iso(0, d + .05, 86), C.wood, 3.5); line(iso(0, d + .95, 0), iso(0, d + .95, 86), C.wood, 3.5);
+    }
+    function frame() {
+      const reduce = mq.matches, v = view(), L = S.L; g = ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#E4EDE2'; g.fillRect(0, 0, canvas.width, canvas.height);
+      g.setTransform(S.dpr * v.k, 0, 0, S.dpr * v.k, S.dpr * v.ox, S.dpr * v.oy); g.lineJoin = 'round';
+      drawRoom();
+      const list = [];
+      for (const d of L.desks) list.push({ k: d.c + d.r + 1.55, draw: () => F.chair(d.c + .9, d.r + .35) }, { k: d.c + d.r + 2.375, draw: () => F.desk(d.dx, d.dy) });
+      for (const it of L.items) if (it.draw) list.push(it);
+      if (L.lv.part) { const px = L.lv.part.x, pc = [mix(C.sage, '#ffffff', .35), C.sage, mix(C.sage, C.ink, .22)];
+        for (let y = 0; y < L.H; y++) if (y !== L.lv.part.gap) list.push({ k: px + .1 + y + .5, draw: () => box(px, y, .2, 1, 0, PART_H, pc) }); }
+      for (const a of S.agents.values()) if (a.delay <= 0) list.push({ k: a.x + a.y + .05, a });
+      list.sort((p, q) => p.k - q.k);
+      for (const it of list) { if (!it.a) { it.draw(); continue; } const a = it.a, [sx, sy] = iso(a.x, a.y);
+        g.save(); g.translate(sx, sy); g.globalAlpha = Math.max(0, Math.min(1, (a.x + .7) / .9)); drawRig(a, a.o, reduce); g.restore(); }
+      for (const a of S.agents.values()) { if (a.delay > 0 || a.leaving) continue; const [sx, sy] = iso(a.x, a.y), top = sy - 72 * CS - 6 + 12 * CS * a.sitAmt;
+        if (a.mode === 'act' && a.act === 'talk') bubble(sx + 12, top - 8, 'talk', a.t); else if (a.mode === 'act' && a.act === 'rest' && a.sit && !reduce) bubble(sx + 8, top, 'zz', a.t);
+        if (S.sel === a.id) { g.save(); g.beginPath(); g.ellipse(sx, sy, 15, 6, 0, 0, 7); g.lineWidth = 2; g.strokeStyle = C.teal; g.stroke();
+          const fs = Math.max(10, 13 / v.k); g.font = `800 ${fs}px "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif`; const tw = g.measureText(a.vm.name).width + fs;
+          rr(sx - tw / 2, sy + 7, tw, fs * 1.5, fs * .6); g.fillStyle = C.paper; g.fill(); g.lineWidth = 1.5 / v.k; g.strokeStyle = C.line; g.stroke();
+          g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.vm.name, sx, sy + 7 + fs * .75); g.restore(); } }
+      if (S.fade) { const f = S.fade; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = C.cream; g.globalAlpha = f.phase === 'out' ? Math.min(1, f.t / .35) : Math.max(0, 1 - f.t / .45); g.fillRect(0, 0, canvas.width, canvas.height); g.globalAlpha = 1; }
+    }
+    const api = { setView, moveOffice, update, draw: frame, pick, resize, onpick: null, zoomBy(f) { zoomAt(f, S.cw / 2, S.ch / 2); }, resetCamera() { S.cam = { z: 1, px: 0, py: 0 }; }, _S: S, _bfs: (a, b, c, d) => bfs(S.L, a, b, c, d) };
+    resize(); return api;
+  }
+  const portraits = new Map();
+  // 정면 얼굴+상반신 초상화 PNG dataURL (투명 배경, look+size별 캐시)
+  function portrait(look, size = 64) {
+    const o = normLook(look, look && look.id), key = [o.hair, o.hc, o.shirt, o.prop, size].join();
+    let u = portraits.get(key); if (u) return u;
+    const cv = document.createElement('canvas'); cv.width = cv.height = size; const prev = g; g = cv.getContext('2d'); g.lineJoin = 'round';
+    g.scale(size / 70, size / 70); g.translate(35, 102); torso(o, false); g.translate(0, -76); head(o, { back: false, eyeS: 1, closed: false, mouth: false });
+    g = prev; u = cv.toDataURL('image/png'); portraits.set(key, u); return u;
+  }
+  OG.Render = { create, portrait, _check: () => check([0, 4, 6, 8, 10]) };
+})();
+
+</script>
+<script>
+// 역할: 게임 화면(DOM) — 상단 바, 하단 버튼, 시트(지원자·면접·연봉 제시·꾸미기/사무실 구매·직원·정산·연봉 협상·엔딩).
+//       로직은 OG.logic(순수 함수)만 호출하고, 상태 저장·렌더러 갱신은 main.js의 OG.app 이 맡는다.
+(function () {
+  var OG = (globalThis.OG = globalThis.OG || {});
+  var C = OG.CONFIG, L = OG.logic;
+  var ROLE = { sales: '영업', dev: '개발', design: '디자인' };
+  var ROLE_CLASS = { sales: 'r-sales', dev: 'r-dev', design: 'r-design' };
+
+  // ---------- 작은 도우미 ----------
+  function $(sel) { return document.querySelector(sel); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // 돈 표시 (단위: 만원). 1억 이상은 "1억 2,500만"
+  function won(v) {
+    var neg = v < 0, a = Math.abs(Math.round(v)), s;
+    if (a >= 10000) { var eok = Math.floor(a / 10000), man = a % 10000; s = eok + '억' + (man ? ' ' + man.toLocaleString('ko-KR') + '만' : ''); }
+    else s = a.toLocaleString('ko-KR') + '만';
+    return (neg ? '−' : '') + s + '원';
+  }
+  function signed(v) { return (v > 0 ? '+' : '') + won(v); }
+  function ym(month) { return Math.ceil(month / 12) + '년차 ' + (((month - 1) % 12) + 1) + '월'; }
+  function face(look, size) {
+    size = size || 48;
+    if (OG.Render && OG.Render.portrait) { try { return '<img class="face" alt="" width="' + size + '" height="' + size + '" src="' + OG.Render.portrait(look, size * 2) + '">'; } catch (e) { /* 아래 대체 그림 */ } }
+    return '<span class="face fb" style="width:' + size + 'px;height:' + size + 'px;background:' + esc(look.shirt) + '"></span>';
+  }
+  function moodIcon(sat) {
+    var m = sat >= 70 ? ['#8DB596', 'M8 14.5q4 3.5 8 0', '좋음'] : sat >= 40 ? ['#F2C85B', 'M8.5 15h7', '보통'] : ['#E8A08A', 'M8 16.5q4-3.5 8 0', '나쁨'];
+    return '<svg class="mood" viewBox="0 0 24 24" role="img" aria-label="기분 ' + m[2] + '"><circle cx="12" cy="12" r="10" fill="' + m[0] + '" stroke="#5A3E36" stroke-width="1.8"/><circle cx="9" cy="10" r="1.3" fill="#3B2A24"/><circle cx="15" cy="10" r="1.3" fill="#3B2A24"/><path d="' + m[1] + '" fill="none" stroke="#3B2A24" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  }
+  function abilityText(e) { return e.abilityHint[0] === e.abilityHint[1] ? String(e.abilityHint[0]) : e.abilityHint[0] + '~' + e.abilityHint[1]; }
+  function traitText(e) { return e.known.trait ? C.TRAITS[e.trait].name : '?'; }
+  function likesText(e) { return e.known.likes ? C.LIKES[e.likes].name : '?'; }
+  function office(s) { return C.OFFICES[s.officeLevel - 1]; }
+
+  // ---------- 아이콘 (직접 그린 SVG) ----------
+  var ICON = {
+    people: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M2.5 20c.6-4 3.3-6 6.5-6s5.9 2 6.5 6z"/><path d="M15.5 14.6c3 .1 5.3 1.9 5.9 5.4h-4.3"/></svg>',
+    sofa: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="18" height="7" rx="2.5"/><rect x="5.5" y="6" width="13" height="6" rx="2"/><path d="M5 17v2.5M19 17v2.5"/></svg>',
+    list: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+    next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l7 7-7 7"/><path d="M13 5l7 7-7 7"/></svg>',
+  };
+
+  // ---------- 시트 ----------
+  var onClose = null;
+  function openSheet(title, html, opts) {
+    opts = opts || {};
+    $('#sheetTitle').textContent = title;
+    $('#sheetBody').innerHTML = html;
+    $('#sheet').classList.add('open');
+    $('#sheet').setAttribute('aria-hidden', 'false');
+    $('#scrim').classList.toggle('show', true);
+    $('#sheetClose').style.display = opts.locked ? 'none' : '';
+    $('#sheet').dataset.locked = opts.locked ? '1' : '';
+    onClose = opts.onClose || null;
+    $('#sheetBody').scrollTop = 0;
+    var f = $('#sheetBody').querySelector('[data-autofocus]') || $('#sheetBody button');
+    if (f && matchMedia('(pointer:fine)').matches) f.focus({ preventScroll: true });
+  }
+  function closeSheet(force) {
+    if ($('#sheet').dataset.locked && !force) return;
+    $('#sheet').classList.remove('open');
+    $('#sheet').setAttribute('aria-hidden', 'true');
+    $('#scrim').classList.remove('show');
+    var cb = onClose; onClose = null;
+    if (cb) cb();
+  }
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.tm); toast.tm = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  // ---------- 상단 바 ----------
+  function renderHud(s) {
+    $('#hudName').textContent = s.name;
+    $('#hudOffice').textContent = office(s).name;
+    $('#hudMonth').textContent = ym(s.month) + ' · ' + s.month + '/' + C.MONTHS;
+    var cash = $('#hudCash'); cash.textContent = won(s.cash); cash.classList.toggle('neg', s.cash < 0);
+    $('#hudStaff').textContent = s.employees.length + '/' + office(s).desks + '명';
+    $('#btnApplicants .badge').textContent = s.applicants.length;
+    $('#btnApplicants .badge').style.display = s.applicants.length ? '' : 'none';
+    var nego = s.employees.some(function (e) { return e.negotiation; });
+    $('#btnStaff .badge').style.display = nego ? '' : 'none';
+    $('#warnBar').style.display = s.negMonths === 1 ? '' : 'none';
+    renderSide(s);
+  }
+  // PC 오른쪽 패널 요약
+  function renderSide(s) {
+    var el = $('#side'); if (!el) return;
+    var fixed = s.employees.reduce(function (t, e) { return t + e.salary; }, 0) + office(s).upkeep;
+    var last = s.history[s.history.length - 1];
+    el.innerHTML =
+      '<h3>이번 달 요약</h3>' +
+      '<div class="kv"><span>월 고정비</span><b>' + won(fixed) + '</b></div>' +
+      '<div class="kv"><span>지난달 손익</span><b class="' + (last && last.revenue - last.wages - last.upkeep - last.other < 0 ? 'neg' : 'pos') + '">' + (last ? signed(last.revenue - last.wages - last.upkeep - last.other) : '-') + '</b></div>' +
+      '<div class="kv"><span>대기 중인 계약</span><b>' + s.backlog.length + '건</b></div>' +
+      '<h3>직원</h3>' + (s.employees.length ? s.employees.map(function (e) {
+        return '<button class="mini" data-emp="' + e.id + '">' + face(e.look, 32) + '<span><b>' + esc(e.name) + '</b> <i class="role ' + ROLE_CLASS[e.role] + '">' + ROLE[e.role] + '</i><br><small>' + moodIcon(e.satisfaction) + ' ' + e.satisfaction + ' · ' + won(e.salary) + (e.negotiation ? ' · <em>연봉 협상</em>' : '') + '</small></span></button>';
+      }).join('') : '<p class="muted">아직 직원이 없어요. 지원자를 만나 보세요!</p>');
+  }
+
+  // ---------- S3 지원자 목록 ----------
+  function showApplicants() {
+    var s = OG.app.state;
+    if (!s.applicants.length) return openSheet('지원자', '<p class="muted">이번 달 지원자를 모두 만났어요. 다음 달에 새 지원자가 와요.</p>');
+    var full = s.employees.length >= office(s).desks;
+    openSheet('이번 달 지원자 ' + s.applicants.length + '명',
+      (full ? '<p class="note warn">책상이 부족해요 → 꾸미기에서 더 큰 사무실을 구매하세요.</p>' : '') +
+      s.applicants.map(function (a) {
+        return '<button class="card app" data-app="' + a.id + '">' + face(a.look, 56) +
+          '<span class="grow"><b>' + esc(a.name) + '</b> <i class="role ' + ROLE_CLASS[a.role] + '">' + ROLE[a.role] + '</i>' +
+          '<br><small>“' + esc(a.intro) + '”</small>' +
+          '<br><small>희망 ' + won(a.wantSalary) + ' · 실력 ' + abilityText(a) + (a.asked.length ? ' · 질문 ' + a.asked.length + '/2' : '') + '</small></span><span class="chev">›</span></button>';
+      }).join(''));
+  }
+
+  // ---------- S4 지원서·면접 ----------
+  function showInterview(id, answer) {
+    var s = OG.app.state, a = find(s.applicants, id);
+    if (!a) return showApplicants();
+    var full = s.employees.length >= office(s).desks;
+    var qs = ['skill', 'trait', 'likes'], qLabel = { skill: '실력 질문', trait: '성격 질문', likes: '업무 환경 질문' };
+    var qText = function (q) { var arr = C.QUESTIONS[q]; return arr[(a.id.length + a.name.charCodeAt(0) + q.length) % arr.length]; };
+    var html =
+      '<div class="profile">' + face(a.look, 72) + '<div><b class="big">' + esc(a.name) + '</b> <i class="role ' + ROLE_CLASS[a.role] + '">' + ROLE[a.role] + '</i>' +
+      '<p class="quote">“' + esc(a.intro) + '”</p></div></div>' +
+      '<div class="grid2">' +
+      '<div class="stat"><span>희망 월급</span><b>' + won(a.wantSalary) + '</b></div>' +
+      '<div class="stat"><span>실력 (1~10)</span><b>' + abilityText(a) + '</b></div>' +
+      '<div class="stat"><span>성격</span><b>' + traitText(a) + '</b></div>' +
+      '<div class="stat"><span>좋아하는 환경</span><b>' + likesText(a) + '</b></div></div>' +
+      (answer ? '<p class="answer">' + esc(answer) + '</p>' : '') +
+      '<h4>질문 카드 <small class="muted">(' + a.asked.length + '/2장 사용)</small></h4>' +
+      '<div class="qcards">' + qs.map(function (q) {
+        var used = a.asked.indexOf(q) >= 0, dis = used || a.asked.length >= 2;
+        return '<button class="qcard" data-q="' + q + '"' + (dis ? ' disabled' : '') + '><b>' + qLabel[q] + '</b><small>' + esc(qText(q)) + '</small>' + (used ? '<em>물어봄</em>' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="actions"><button class="btn secondary" data-reject="' + a.id + '">거절</button>' +
+      '<button class="btn primary" data-offer="' + a.id + '"' + (full ? ' disabled' : '') + '>채용: 월급 제시</button></div>' +
+      (full ? '<p class="note warn">책상이 부족해요 → 더 큰 사무실을 구매하세요.</p>' : '');
+    openSheet('면접', html, { onClose: null });
+  }
+
+  // ---------- S5 연봉 제시 ----------
+  function showOffer(id) {
+    var s = OG.app.state, a = find(s.applicants, id);
+    if (!a) return showApplicants();
+    var min = Math.ceil(a.wantSalary * C.OFFER_MIN_R / 10) * 10, max = Math.floor(a.wantSalary * C.OFFER_MAX_R / 10) * 10;
+    var fixedNow = s.employees.reduce(function (t, e) { return t + e.salary; }, 0) + office(s).upkeep;
+    openSheet('월급 제시 — ' + a.name,
+      '<p class="muted">희망 월급 <b>' + won(a.wantSalary) + '</b>. 낮게 부르면 거절할 수 있고, 높게 주면 처음 기분이 좋아요.</p>' +
+      '<div class="offer"><button class="btn secondary round" data-step="-10" aria-label="10만원 내리기">−</button>' +
+      '<input id="offerRange" type="range" min="' + min + '" max="' + max + '" step="10" value="' + a.wantSalary + '" aria-label="제시 월급">' +
+      '<button class="btn secondary round" data-step="10" aria-label="10만원 올리기">+</button></div>' +
+      '<div class="grid2"><div class="stat"><span>제시 월급</span><b id="offerVal"></b></div><div class="stat"><span>수락 확률</span><b id="offerProb"></b></div>' +
+      '<div class="stat wide"><span>채용 후 월 고정비 (월급 합계 + 유지비)</span><b id="offerFixed"></b></div></div>' +
+      '<p class="muted small">채용 비용 ' + won(C.HIRE_COST) + '이 바로 나가요.</p>' +
+      '<div class="actions"><button class="btn secondary" data-back="' + a.id + '">뒤로</button><button class="btn primary" data-confirm-offer="' + a.id + '" data-autofocus>이 월급으로 제안</button></div>');
+    var r = $('#offerRange');
+    function upd() {
+      var v = Number(r.value);
+      $('#offerVal').textContent = won(v);
+      var p = L.acceptChance(a.wantSalary, v);
+      $('#offerProb').textContent = Math.round(p * 100) + '%';
+      $('#offerProb').className = p >= 0.8 ? 'pos' : p >= 0.5 ? '' : 'neg';
+      $('#offerFixed').textContent = won(fixedNow + v);
+    }
+    r.addEventListener('input', upd); upd();
+  }
+
+  // ---------- S6 꾸미기·사무실 구매 ----------
+  function showDecor(tab) {
+    var s = OG.app.state, off = office(s);
+    tab = tab || 'furn';
+    var html = '<div class="tabs" role="tablist"><button role="tab" aria-selected="' + (tab === 'furn') + '" data-tab="furn">가구</button><button role="tab" aria-selected="' + (tab === 'office') + '" data-tab="office">사무실 구매</button></div>';
+    if (tab === 'furn') {
+      html += '<p class="muted">가구 칸 ' + s.furniture.length + '/' + off.slots + ' · 보유 자산 ' + won(s.cash) + '</p><div class="furns">' +
+        Object.keys(C.FURNITURE).map(function (id) {
+          var f = C.FURNITURE[id], own = s.furniture.indexOf(id) >= 0;
+          var fx = [];
+          if (f.sat) fx.push('전원 기분 +' + f.sat + '/월');
+          if (f.perf) fx.push('전원 성과 ×' + f.perf);
+          if (f.devPerf) fx.push('개발 성과 ×' + f.devPerf);
+          if (f.collab) fx.push('협업 +' + f.collab);
+          var tagName = { nature: '자연', focus: '집중', cafe: '카페', cozy: '휴식' }[f.tag];
+          var dis = !own && (s.cash < f.price || s.furniture.length >= off.slots);
+          return '<div class="card furn' + (own ? ' own' : '') + '"><b>' + esc(f.name) + '</b><small>' + fx.join(' · ') + '</small><small class="tag">#' + tagName + '</small>' +
+            (own ? '<button class="btn secondary sm" data-sell="' + id + '">판매 (+' + won(Math.round(f.price * C.FURNITURE_REFUND)) + ')</button>'
+              : '<button class="btn primary sm" data-buy="' + id + '"' + (dis ? ' disabled' : '') + '>' + won(f.price) + ' 구매</button>') + '</div>';
+        }).join('') + '</div><p class="muted small">직원이 좋아하는 환경(#태그)의 가구가 있으면 기분이 올라가요.</p>';
+    } else {
+      var next = C.OFFICES[s.officeLevel];
+      html += '<div class="card office cur"><b>지금: ' + esc(off.name) + ' (' + off.level + '단계)</b><small>책상 ' + off.desks + ' · 가구 칸 ' + off.slots + ' · 월 유지비 ' + won(off.upkeep) + '</small></div>';
+      if (!next) html += '<p class="muted">이미 가장 큰 사옥이에요!</p>';
+      else {
+        var resale = Math.round(off.price * C.OFFICE_RESALE), net = next.price - resale;
+        html += '<div class="card office"><b>매물: ' + esc(next.name) + ' (' + next.level + '단계)</b>' +
+          '<small>바닥 ' + next.w + '×' + next.h + (next.level === 4 ? ' · 휴게실 분리' : '') + '</small>' +
+          '<div class="grid2"><div class="stat"><span>구매가</span><b>' + won(next.price) + '</b></div><div class="stat"><span>지금 사무실 매각</span><b>' + (resale ? '+' + won(resale) : '없음') + '</b></div>' +
+          '<div class="stat wide"><span>최대 직원</span><b>' + off.desks + ' → ' + next.desks + '명</b></div><div class="stat wide"><span>월 유지비</span><b class="neg">' + won(off.upkeep) + ' → ' + won(next.upkeep) + '</b></div></div>' +
+          '<p class="muted small">실제로 나가는 돈 ' + won(net) + ' · 가구는 그대로 옮겨져요.</p>' +
+          '<button class="btn primary" data-buy-office' + (s.cash < next.price ? ' disabled' : '') + '>' + (s.cash < next.price ? '자산 ' + won(next.price) + ' 이상 필요' : '구매하고 이사하기') + '</button></div>';
+      }
+    }
+    openSheet('꾸미기', html);
+  }
+
+  // ---------- S7 직원 ----------
+  function showStaff() {
+    var s = OG.app.state;
+    if (!s.employees.length) return openSheet('직원', '<p class="muted">아직 직원이 없어요. 지원자를 만나 보세요.</p>');
+    openSheet('직원 ' + s.employees.length + '명', s.employees.map(function (e) {
+      return '<button class="card app" data-emp="' + e.id + '">' + face(e.look, 48) + '<span class="grow"><b>' + esc(e.name) + '</b> <i class="role ' + ROLE_CLASS[e.role] + '">' + ROLE[e.role] + '</i>' +
+        (e.negotiation ? ' <em class="pill">연봉 협상</em>' : '') +
+        '<br><small>' + moodIcon(e.satisfaction) + ' 기분 ' + e.satisfaction + ' · 월급 ' + won(e.salary) + ' · 누적 기여 ' + won(e.stats.totalContribution) + '</small></span><span class="chev">›</span></button>';
+    }).join(''));
+  }
+  function showEmployee(id) {
+    var s = OG.app.state, e = find(s.employees, id);
+    if (!e) return showStaff();
+    var profit = e.stats.totalContribution - e.salary * e.monthsWorked;
+    var risk = L.quitRisk(e);
+    openSheet(e.name,
+      '<div class="profile">' + face(e.look, 72) + '<div><b class="big">' + esc(e.name) + '</b> <i class="role ' + ROLE_CLASS[e.role] + '">' + ROLE[e.role] + '</i><p class="muted">' + e.monthsWorked + '개월째 근무</p></div></div>' +
+      '<div class="grid2">' +
+      '<div class="stat"><span>실력</span><b>' + abilityText(e) + (e.known.ability ? '' : ' <small>(3개월 후 확정)</small>') + '</b></div>' +
+      '<div class="stat"><span>성격</span><b>' + (e.known.trait || e.monthsWorked >= 1 ? C.TRAITS[e.trait].name : '?') + '</b></div>' +
+      '<div class="stat"><span>좋아하는 환경</span><b>' + (e.known.likes || e.monthsWorked >= 1 ? C.LIKES[e.likes].name : '?') + '</b></div>' +
+      '<div class="stat"><span>기분</span><b>' + moodIcon(e.satisfaction) + ' ' + e.satisfaction + (risk > 0 ? ' <small class="neg">이직 위험</small>' : '') + '</b></div>' +
+      '<div class="stat"><span>월급</span><b>' + won(e.salary) + '</b></div>' +
+      '<div class="stat"><span>지난달 기여</span><b>' + won(e.stats.lastContribution) + '</b></div>' +
+      '<div class="stat wide"><span>누적 손익 (기여 − 월급)</span><b class="' + (profit < 0 ? 'neg' : 'pos') + '">' + signed(profit) + '</b></div></div>' +
+      '<div class="actions">' + (e.negotiation ? '<button class="btn primary" data-nego="' + e.id + '">연봉 협상하기</button>' : '') +
+      '<button class="btn warn" data-fire="' + e.id + '">해고 (위로금 ' + won(e.salary) + ')</button></div>');
+  }
+
+  // ---------- S8 월말 정산 ----------
+  function showReport(rep, after) {
+    var rows = rep.employees.map(function (r) {
+      var e = find(OG.app.state.employees, r.id) || { look: { shirt: '#ccc' } };
+      return '<tr><td><span class="rname">' + face(e.look, 28) + esc(r.name) + ' <i class="role ' + ROLE_CLASS[r.role] + '">' + ROLE[r.role] + '</i></span><small class="sub">' + esc(r.did) + ' · 기여 ' + won(r.contribution) + ' · 월급 ' + won(r.salary) + '</small></td>' +
+        '<td class="num ' + (r.profit < 0 ? 'neg' : 'pos') + '"><b>' + signed(r.profit) + '</b></td><td class="num">' + moodIcon(r.satisfaction) + ' <small>' + (r.satDelta > 0 ? '+' : '') + r.satDelta + '</small></td></tr>';
+    }).join('');
+    var hist = OG.app.state.history.slice(-12), maxAbs = Math.max.apply(null, hist.map(function (h) { return Math.abs(h.cash); }).concat([1]));
+    var bars = hist.map(function (h) {
+      var pct = Math.abs(h.cash) / maxAbs * 100;
+      return '<div class="bcol" title="' + h.month + '개월: ' + won(h.cash) + '"><div class="b ' + (h.cash < 0 ? 'neg' : '') + '" style="height:' + Math.max(2, pct) + '%"></div><small>' + (((h.month - 1) % 12) + 1) + '</small></div>';
+    }).join('');
+    var html =
+      (rep.event ? '<p class="note"><b>소식</b> · ' + esc(rep.event.text) + '</p>' : '') +
+      (rep.quits.length ? '<p class="note warn">' + esc(rep.quits.join(', ')) + ' 님이 회사를 떠났어요.</p>' : '') +
+      (rep.warning ? '<p class="note warn"><b>주의</b> 자산이 마이너스예요! 다음 달에도 마이너스면 파산해요.</p>' : '') +
+      '<div class="tablewrap"><table><thead><tr><th>직원 · 한 일</th><th class="num">손익</th><th class="num">기분</th></tr></thead><tbody>' +
+      '<tr><td><span class="rname">사장님</span><small class="sub">영업·개발 지원 · 기여 ' + won(rep.ownerContribution) + '</small></td><td class="num">-</td><td class="num">-</td></tr>' + rows + '</tbody></table></div>' +
+      '<p class="muted small">새 계약 ' + rep.newContracts + '건' + (rep.missed ? ' (일이 밀려 ' + rep.missed + '건 놓침)' : '') + ' · 완성 ' + rep.completed + '건' + (rep.cancelled ? ' · 기한 초과 취소 ' + rep.cancelled + '건' : '') + ' · 대기 ' + rep.backlog + '건</p>' +
+      '<div class="sum">' +
+      '<div class="kv"><span>매출</span><b class="pos">+' + won(rep.revenue) + '</b></div>' +
+      '<div class="kv"><span>월급</span><b class="neg">−' + won(rep.wages) + '</b></div>' +
+      '<div class="kv"><span>유지비</span><b class="neg">−' + won(rep.upkeep) + '</b></div>' +
+      '<div class="kv"><span>기타 (채용·가구·이벤트 등)</span><b class="' + (rep.other > 0 ? 'neg' : 'pos') + '">' + (rep.other > 0 ? '−' + won(rep.other) : '+' + won(-rep.other)) + '</b></div>' +
+      '<div class="kv total"><span>이번 달 손익</span><b class="' + (rep.profit < 0 ? 'neg' : 'pos') + '">' + signed(rep.profit) + '</b></div>' +
+      '<div class="kv total"><span>자산</span><b class="' + (rep.cashEnd < 0 ? 'neg' : '') + '">' + won(rep.cashEnd) + '</b></div></div>' +
+      '<h4>최근 자산</h4><div class="bars">' + bars + '</div>' +
+      '<div class="actions"><button class="btn primary" data-report-ok data-autofocus>확인</button></div>';
+    openSheet(ym(rep.month) + ' 정산', html, { locked: true });
+    pendingAfter = after;
+  }
+  var pendingAfter = null;
+
+  // ---------- S9 연봉 협상 ----------
+  function showNego(id, queue) {
+    var s = OG.app.state, e = find(s.employees, id);
+    if (!e || !e.negotiation) return queue && queue.length ? showNego(queue[0], queue.slice(1)) : closeSheet(true);
+    var o = e.negotiation;
+    openSheet('연봉 협상 — ' + e.name,
+      '<div class="profile">' + face(e.look, 64) + '<div><b class="big">' + esc(e.name) + '</b><p class="quote">“' + (o.rate >= 0.1 ? '그동안 성과를 봐서 꼭 올려 주셨으면 해요.' : '조금만 올려 주시면 더 힘낼게요!') + '”</p></div></div>' +
+      '<div class="grid2"><div class="stat"><span>지금 월급</span><b>' + won(e.salary) + '</b></div><div class="stat"><span>요구 월급</span><b>' + won(o.demand) + ' <small>(+' + Math.round(o.rate * 100) + '%)</small></b></div>' +
+      '<div class="stat wide"><span>최근 12개월 손익 (기여 − 월급)</span><b class="' + (o.lastProfit < 0 ? 'neg' : 'pos') + '">' + signed(o.lastProfit) + '</b></div></div>' +
+      '<div class="choices">' +
+      '<button class="btn primary" data-nchoice="accept">수락 <small>월급 ' + won(o.demand) + ' · 기분 크게 ↑</small></button>' +
+      '<button class="btn secondary" data-nchoice="counter">역제안 <small>월급 ' + won(o.counter) + ' · 받아들이면 기분 ↑, 아니면 ↓</small></button>' +
+      '<button class="btn warn" data-nchoice="freeze">동결 <small>월급 그대로 · 기분 크게 ↓ (이직 위험)</small></button></div>',
+      { locked: true });
+    negoCtx = { id: id, queue: queue || [] };
+  }
+  var negoCtx = null;
+
+  // ---------- S10 엔딩 ----------
+  function showEnding(end, s) {
+    var title = end.type === 'bankrupt' ? '파산했어요…' : '3년 완주! 등급 ' + end.grade;
+    var msg = end.type === 'bankrupt' ? '자산이 2달 연속 마이너스였어요. 채용과 고정비를 다시 계산해 볼까요?' :
+      { S: '업계가 주목하는 회사가 됐어요!', A: '탄탄하게 성장한 회사예요.', B: '시작 자본을 지켜냈어요.', C: '살아남았어요. 다음엔 더 크게!', D: '간신히 버텼어요.' }[end.grade] || '';
+    openSheet(title,
+      '<div class="grade' + (end.type === 'bankrupt' ? ' bad' : '') + '" aria-hidden="true">' + (end.type === 'bankrupt' ? '파산' : esc(end.grade)) + '</div><p class="center">' + esc(msg) + '</p>' +
+      '<div class="grid2"><div class="stat"><span>최종 자산</span><b>' + won(end.cash) + '</b></div><div class="stat"><span>운영 기간</span><b>' + end.month + '개월</b></div>' +
+      '<div class="stat"><span>마지막 사무실</span><b>' + esc(office(s).name) + '</b></div><div class="stat"><span>함께한 직원</span><b>' + s.employees.length + '명</b></div></div>' +
+      '<div class="team">' + s.employees.map(function (e) { return '<span>' + face(e.look, 44) + '<small>' + esc(e.name) + '</small></span>'; }).join('') + '</div>' +
+      '<div class="actions"><button class="btn primary" data-restart data-autofocus>다시 하기</button></div>', { locked: true });
+  }
+
+  function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+
+  // ---------- 이벤트 연결 ----------
+  function bind() {
+    $('#btnApplicants').innerHTML = ICON.people + '<span>지원자</span><i class="badge"></i>';
+    $('#btnDecor').innerHTML = ICON.sofa + '<span>꾸미기</span>';
+    $('#btnStaff').innerHTML = ICON.list + '<span>직원</span><i class="badge dot"></i>';
+    $('#btnNext').innerHTML = ICON.next + '<span>다음 달로</span>';
+    $('#btnApplicants').onclick = showApplicants;
+    $('#btnDecor').onclick = function () { showDecor('furn'); };
+    $('#btnStaff').onclick = showStaff;
+    $('#btnNext').onclick = function () { OG.app.nextMonth(); };
+    $('#scrim').onclick = function () { closeSheet(); };
+    $('#sheetClose').onclick = function () { closeSheet(); };
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') closeSheet();
+      if (ev.key === ' ' && !$('#sheet').classList.contains('open') && OG.app.state && !OG.app.state.over && ev.target === document.body) { ev.preventDefault(); OG.app.nextMonth(); }
+      if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && $('#offerRange') && document.activeElement !== $('#offerRange')) {
+        var r = $('#offerRange'); r.value = Number(r.value) + (ev.key === 'ArrowLeft' ? -10 : 10); r.dispatchEvent(new Event('input'));
+      }
+    });
+    // 아래로 끌어 시트 닫기 (모바일)
+    var startY = null;
+    $('#sheetGrip').addEventListener('pointerdown', function (ev) { startY = ev.clientY; });
+    addEventListener('pointerup', function (ev) { if (startY != null && ev.clientY - startY > 60) closeSheet(); startY = null; });
+
+    // 시트 안 버튼들 (이벤트 위임)
+    $('#sheetBody').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button,[data-emp]'); if (!b || b.disabled) return;
+      var d = b.dataset, app = OG.app, s = app.state;
+      if (d.app) return showInterview(d.app);
+      if (d.q) {
+        var id = $('#sheetBody [data-offer]').dataset.offer, r = L.askQuestion(s, id, d.q);
+        if (!r.ok) return toast(r.msg);
+        app.commit(r.state); return showInterview(id, r.answer);
+      }
+      if (d.reject) { app.commit(Object.assign({}, s, { applicants: s.applicants.filter(function (a) { return a.id !== d.reject; }) })); toast('정중히 거절했어요'); return showApplicants(); }
+      if (d.offer) return showOffer(d.offer);
+      if (d.back) return showInterview(d.back);
+      if (d.step) { var rg = $('#offerRange'); rg.value = Number(rg.value) + Number(d.step); rg.dispatchEvent(new Event('input')); return; }
+      if (d.confirmOffer) {
+        var a = find(s.applicants, d.confirmOffer), res = L.offerSalary(s, d.confirmOffer, Number($('#offerRange').value), app.rng);
+        if (!res.ok) return toast(res.msg);
+        app.commit(res.state);
+        if (res.accepted) { toast(a.name + ' 님이 입사했어요!'); closeSheet(true); }
+        else { toast(a.name + ' 님이 제안을 거절했어요'); showApplicants(); }
+        return;
+      }
+      if (d.tab) return showDecor(d.tab);
+      if (d.buy) { var rb = L.buyFurniture(s, d.buy); if (!rb.ok) return toast(rb.msg); app.commit(rb.state); toast(C.FURNITURE[d.buy].name + ' 들여놨어요'); return showDecor('furn'); }
+      if (d.sell) { var rs = L.sellFurniture(s, d.sell); if (!rs.ok) return toast(rs.msg); app.commit(rs.state); return showDecor('furn'); }
+      if (d.buyOffice !== undefined) {
+        var ro = L.buyOffice(s); if (!ro.ok) return toast(ro.msg);
+        app.commit(ro.state, { moved: true }); closeSheet(true); toast(office(ro.state).name + '(으)로 이사했어요!'); return;
+      }
+      if (d.emp) return showEmployee(d.emp);
+      if (d.fire) {
+        if (!confirm('정말 해고할까요? 위로금이 나가고 다른 직원 기분이 떨어져요.')) return;
+        var rf = L.fire(s, d.fire); if (!rf.ok) return toast(rf.msg); app.commit(rf.state); return showStaff();
+      }
+      if (d.nego) return showNego(d.nego, []);
+      if (d.nchoice) {
+        if (!negoCtx) return; // 더블탭 방지: 이미 처리된 협상
+        $('#sheetBody').querySelectorAll('[data-nchoice]').forEach(function (x) { x.disabled = true; });
+        var rn = L.salaryNegotiation(s, negoCtx.id, d.nchoice, app.rng); if (!rn.ok) return toast(rn.msg);
+        app.commit(rn.state);
+        if (d.nchoice === 'counter') toast(rn.counterAccepted ? '역제안을 받아들였어요' : '역제안에 실망했어요');
+        var q = negoCtx.queue; negoCtx = null;
+        if (q.length) return showNego(q[0], q.slice(1));
+        return closeSheet(true);
+      }
+      if (d.reportOk !== undefined) { var cb = pendingAfter; pendingAfter = null; closeSheet(true); if (cb) cb(); return; }
+      if (d.restart !== undefined) { closeSheet(true); app.restart(); }
+    });
+    $('#side') && $('#side').addEventListener('click', function (ev) { var b = ev.target.closest('[data-emp]'); if (b) showEmployee(b.dataset.emp); });
+  }
+
+  OG.ui = {
+    bind: bind, renderHud: renderHud, toast: toast, openSheet: openSheet, closeSheet: closeSheet,
+    showReport: showReport, showNego: showNego, showEnding: showEnding, showEmployee: showEmployee, showApplicants: showApplicants,
+    won: won, ym: ym,
+  };
+})();
+
+</script>
+<script>
+// 역할: 게임 시작점 — 저장/불러오기, 상태 보관(OG.app), 렌더러 연결, 타이틀·다음 달 흐름.
+(function () {
+  var OG = (globalThis.OG = globalThis.OG || {});
+  var C = OG.CONFIG, L = OG.logic, UI = OG.ui;
+  var SAVE_KEY = 'officeGame.save.v1', BEST_KEY = 'officeGame.best'; // ✏️ 수정 포인트: 저장 키
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 시크릿 모드 등: 저장 없이 진행 */ } }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } }
+
+  var renderer = null;
+  var app = {
+    state: null,
+    rng: Math.random, // 새 게임/불러오기 때 시드 RNG로 교체
+    // 상태 변경은 모두 여기로: 저장 + 화면 갱신
+    commit: function (s, opts) {
+      app.state = s;
+      lsSet(SAVE_KEY, JSON.stringify(s));
+      UI.renderHud(s);
+      if (renderer) {
+        if (opts && opts.moved && renderer.moveOffice) renderer.moveOffice(s.officeLevel);
+        renderer.setView(L.viewModel(s));
+      }
+    },
+    nextMonth: function () {
+      var s = app.state; if (!s) return;
+      if (document.getElementById('sheet').classList.contains('open')) return; // 정산·협상 시트가 열려 있으면 무시
+      if (s.over) return finish(L.checkEnding(s)); // 끝난 게임(정산 확인 전에 닫힌 경우 등)은 엔딩으로
+      var r = L.settleMonth(s, app.rng);
+      app.commit(r.state);
+      UI.showReport(r.report, function () {
+        if (r.report.ending) return finish(r.report.ending);
+        var q = r.state.employees.filter(function (e) { return e.negotiation; }).map(function (e) { return e.id; });
+        if (q.length) UI.showNego(q[0], q.slice(1));
+        else if (r.state.applicants.length) UI.toast('새 지원자 ' + r.state.applicants.length + '명이 도착했어요');
+      });
+    },
+    restart: function () { app.state = null; lsDel(SAVE_KEY); showTitle(); },
+  };
+  OG.app = app;
+
+  function finish(end) {
+    var best = lsGet(BEST_KEY), order = 'SABCD';
+    if (end.grade && (!best || order.indexOf(end.grade) < order.indexOf(best))) lsSet(BEST_KEY, end.grade);
+    lsDel(SAVE_KEY);
+    var last = app.state;
+    app.state = null; // 끝난 게임이 visibilitychange로 다시 저장되지 않게
+    UI.showEnding(end, last);
+  }
+
+  function start(s) {
+    // 같은 저장에서 이어하면 난수도 이어지도록 시드 + 진행 월로 RNG를 만든다
+    app.rng = L.makeRng((s.seed ^ (s.month * 2654435761)) >>> 0);
+    document.body.classList.add('playing');
+    app.commit(s);
+    if (renderer && renderer.moveOffice) renderer.moveOffice(s.officeLevel);
+  }
+
+  // 저장 형식 검사: 버전 + 필수 필드 타입 + 끝난 게임 제외
+  function validSave(s) {
+    return s && typeof s === 'object' && s.v === C.VERSION && !s.over &&
+      typeof s.cash === 'number' && isFinite(s.cash) && typeof s.month === 'number' &&
+      Array.isArray(s.employees) && Array.isArray(s.applicants) && Array.isArray(s.furniture) && Array.isArray(s.backlog) && Array.isArray(s.history) &&
+      s.officeLevel >= 1 && s.officeLevel <= C.OFFICES.length;
+  }
+
+  function showTitle() {
+    document.body.classList.remove('playing');
+    var saved = null;
+    try { saved = JSON.parse(lsGet(SAVE_KEY) || 'null'); } catch (e) { saved = null; }
+    var broken = saved && !validSave(saved);
+    if (broken) { lsDel(SAVE_KEY); saved = null; }
+    var best = lsGet(BEST_KEY);
+    UI.openSheet('',
+      '<h1 class="logo"><small>작은 회사 경영 게임</small>사장님,<br>면접 보실 시간입니다!</h1>' +
+      '<p class="center lead">작은 사무실의 사장님이 되어<br>직원을 뽑고, 회사를 키워 보세요!</p>' +
+      '<ul class="howto"><li>지원자를 면접하고 월급을 제시해 채용해요.</li><li>“다음 달로”를 누르면 매출·월급·유지비를 정산해요.</li><li>가구로 기분을 챙기고, 돈이 모이면 더 큰 사무실을 사요.</li><li>36개월을 버티면 성공! 자산이 2달 연속 마이너스면 파산이에요.</li></ul>' +
+      (broken ? '<p class="note warn">저장이 손상되어 새로 시작합니다.</p>' : '') +
+      '<label class="field"><span>회사 이름</span><input id="coName" maxlength="12" placeholder="반짝컴퍼니"></label>' +
+      '<div class="actions">' + (saved ? '<button class="btn secondary" id="btnContinue">이어하기 (' + UI.ym(saved.month) + ')</button>' : '') +
+      '<button class="btn primary" id="btnStart" data-autofocus>새 게임 시작</button></div>' +
+      (best ? '<p class="muted center small">최고 등급: ' + best + '</p>' : ''),
+      { locked: true });
+    document.getElementById('btnStart').onclick = function () {
+      var name = (document.getElementById('coName').value || '').trim().slice(0, 12) || '반짝컴퍼니';
+      var seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+      UI.closeSheet(true);
+      start(L.newGame(seed, name));
+      setTimeout(function () { UI.toast('지원자 3명이 도착했어요!'); UI.showApplicants(); }, 600);
+    };
+    if (saved) document.getElementById('btnContinue').onclick = function () { UI.closeSheet(true); start(saved); };
+  }
+
+  function loop(prev) {
+    return function frame(now) {
+      var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+      if (renderer) { renderer.update(dt); renderer.draw(); }
+      requestAnimationFrame(frame);
+    };
+  }
+
+  function boot() {
+    UI.bind();
+    var cv = document.getElementById('office');
+    if (OG.Render && OG.Render.create) {
+      renderer = OG.Render.create(cv);
+      // 경고 바 등으로 캔버스 영역 크기가 바뀌어도 다시 맞춤
+      if (typeof ResizeObserver === 'function') new ResizeObserver(function () { renderer.resize(); }).observe(document.getElementById('stage'));
+      else addEventListener('resize', function () { renderer.resize(); });
+      renderer.onpick = function (id) { if (id && app.state) UI.showEmployee(id); }; // 드래그가 아닌 탭에서만 호출됨
+      requestAnimationFrame(loop(performance.now()));
+    }
+    // 탭을 떠나면 저장 (상태는 commit마다 저장되지만 안전하게 한 번 더)
+    document.addEventListener('visibilitychange', function () { if (document.hidden && app.state) lsSet(SAVE_KEY, JSON.stringify(app.state)); });
+    showTitle();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+</script>
+</body>
+</html>
