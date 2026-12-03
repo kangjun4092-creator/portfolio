@@ -307,8 +307,6 @@
     .pg-tag{justify-self:start;font-size:12px;font-weight:800;padding:3px 10px;border-radius:2px;background:#cfe0ef;color:var(--ink);box-shadow:var(--cut),var(--contact);transform:rotate(-1.5deg)}.pg-tag.contest{background:#f6d98f}
     /* 히어로 아래 팝업 디오라마 */
     .hero{position:relative;padding-bottom:250px}
-    .diorama img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;-webkit-mask-image:linear-gradient(transparent,#000 9%);mask-image:linear-gradient(transparent,#000 9%)}
-    @media (max-width:640px){.diorama img{object-fit:contain}}
     .diorama{position:absolute;left:50%;bottom:-6px;width:100vw;max-width:1600px;height:230px;transform:translateX(-50%);pointer-events:none;z-index:-1;clip-path:inset(-240px 0 0 0)}
 
     /* 스크롤 등장: 접힌 선을 축으로 일어서기 (8~15% 넘쳤다가 멈춤) */
@@ -322,10 +320,13 @@
     /* 성능: 카드·패널의 종이 접힘 효과는 끄고, 팝업 동작은 히어로 디오라마 그림에만 둔다 */
     .js .reveal,.js .reveal.show,.js .project.reveal,.js .contact.reveal,.js .panel.career.reveal,.js .ao-stage.reveal,.js .project.reveal.show:hover{opacity:1!important;transform:none!important;transition:none!important}
     .browser,.project:hover .browser{transform:none}
-    .diorama img{transform-origin:50% 100%;backface-visibility:hidden}
-    .js .diorama img{transform:perspective(900px) rotateX(78deg)}
-    .js .diorama.up img{transform:perspective(900px) rotateX(0deg);transition:transform 1.1s var(--paper-up)}
-    @media (prefers-reduced-motion:reduce){.js .diorama img{transform:none}}
+    /* 디오라마: 층별 그림 7장이 먼 것부터 팝업북처럼 일어선다. 그림은 미리 구워 둔 이미지라 움직이는 것은 transform뿐(가볍다) */
+    .dio-stage{position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:1600/210;transform:translateX(-50%)}
+    .dio-stage .dl{position:absolute;display:block;will-change:transform}
+    .js .dio-stage .dl{transform:perspective(700px) rotateX(86deg)}
+    .js .diorama.up .dl{transform:perspective(700px) rotateX(0deg);transition:transform 1.1s var(--paper-up) var(--d,0s)}
+    @media (max-width:640px){.dio-stage{width:195vw;height:auto;left:-45vw;transform:none}}
+    @media (prefers-reduced-motion:reduce){.js .dio-stage .dl{transform:none!important;transition:none!important}}
     @media print{body{background:var(--page)}.diorama{display:none}.js .reveal{transform:none!important}}
     @media (prefers-reduced-motion:reduce){.js .reveal,.js .reveal.show,.js .project.reveal,.js .contact.reveal,.js .panel.career.reveal,.js .ao-stage.reveal{transform:none!important}.browser{transform:none}}
   </style>
@@ -369,7 +370,7 @@
 <span class="n">09</span><span class="c">// 이전 경력: 한전KPS OA 유지보수</span> <span class="caret"></span></div>
         <div class="status-line"><span aria-hidden="true">●</span> 신입 풀스택 포지션 지원 중</div>
       </div>
-    <div class="diorama" aria-hidden="true"><picture><source media="(max-width:640px)" srcset="assets/diorama-m.webp"><img src="assets/diorama.webp" alt="" width="2223" height="358" decoding="async"></picture></div>
+    <div class="diorama" aria-hidden="true"><div class="dio-stage"><img class="dl" src="assets/dio-far.webp" alt="" style="left:0.0%;top:28.571%;width:100.0%;height:71.429%;transform-origin:50.0% 100.0%;--d:0.15s" decoding="async"><img class="dl" src="assets/dio-cloud.webp" alt="" style="left:9.219%;top:0.714%;width:80.094%;height:43.81%;transform-origin:50.92% 128.8%;--d:0.21s" decoding="async"><img class="dl" src="assets/dio-mid.webp" alt="" style="left:0.0%;top:48.571%;width:100.0%;height:51.429%;transform-origin:50.0% 100.0%;--d:0.27s" decoding="async"><img class="dl" src="assets/dio-front.webp" alt="" style="left:23.594%;top:9.524%;width:15.812%;height:90.476%;transform-origin:36.56% 83.16%;--d:0.39s" decoding="async"><img class="dl" src="assets/dio-back.webp" alt="" style="left:45.594%;top:0.0%;width:12.0%;height:100.0%;transform-origin:36.72% 84.76%;--d:0.49s" decoding="async"><img class="dl" src="assets/dio-db.webp" alt="" style="left:65.844%;top:14.524%;width:9.719%;height:85.476%;transform-origin:42.77% 82.17%;--d:0.59s" decoding="async"><img class="dl" src="assets/dio-near.webp" alt="" style="left:0.0%;top:72.143%;width:100.0%;height:27.857%;transform-origin:50.0% 100.0%;--d:0.71s" decoding="async"></div></div>
     </section>
 
     <!-- ABOUT -->
