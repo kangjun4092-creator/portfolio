@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f1114">
+  <meta name="theme-color" content="#f1e5cd">
   <title>강준 | 신입 풀스택 개발자 포트폴리오</title>
   <meta name="description" content="화면 구현, API 연동, 서버·DB 문제 해결, AI 도구를 활용한 개발과 검증 경험을 담은 신입 풀스택 개발자 강준의 포트폴리오">
   <meta property="og:title" content="강준 | Full-stack Developer">
@@ -156,6 +156,154 @@
     .print-url{display:none;margin-top:18px;font:700 14px var(--mono);color:var(--mint)}
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .reveal{opacity:1;transform:none}}
   </style>
+  <style id="paper-theme">
+    /* ===== 팝업 종이 디오라마 테마 =====
+       위 기본 스타일을 덮어쓰는 층. 이 <style> 블록과 .diorama 마크업, 맨 아래 paper 스크립트를 지우면 원래 다크 테마로 돌아간다.
+       종이 규칙: 크림색 판지 + 잉크색 글자(검정·흰색 금지), 카드마다 얇은 갈색 재단선 + 빛 받는 왼쪽 위만 밝은 테두리,
+       바닥에 붙은 짧은 그림자 + 오른쪽 아래로 퍼지는 그림자, 등장은 아래 접힌 선을 축으로 일어서는 회전(늘이기·흐리기 없음). */
+    :root{color-scheme:light;
+      --ground:#e6d9bf;--page:#f4ead6;--page2:#ede0c6;--edge:#d3bd96;--kraft:#c9a877;
+      --ink:#3b2a20;--bg:var(--ground);--bg2:var(--page2);--panel:var(--page);--panel2:#efe3cb;
+      --line:#5a3a2833;--line2:#5a3a2852;--text:var(--ink);--sub:#5b4636;--muted:#6c5848;
+      --mint:#2c7160;--mint-d:#dcebdf;--purple:#6c4c8c;--pink:#a8445f;--blue:#3d6491;--orange:#9c5c1a;
+      --shade:84 52 34;
+      --cut:inset 1px 1px 0 #fbf6eacc,0 0 0 1px rgb(var(--shade)/.62),1px 1px 0 1px rgb(var(--shade)/.62);
+      --contact:2px 3px 2px rgb(var(--shade)/.32);
+      --cast:9px 13px 22px rgb(var(--shade)/.2);
+      --cast-hi:16px 24px 34px rgb(var(--shade)/.24);
+      --fibre:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .6' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .15 .4 0 0 0 -.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+      --paper-up:linear(0,.024,.087,.18,.297,.431,.574,.72,.861,.993,1.091,1.124,1.095,1.032,.971,.936,.936,.964,1.003,1.033,1.043,1.032,1.009,.986,.974,.975,.987,1.002,1.013,1.016,1.011,1.003,.995,.992,.993,.996,1,1.002,1.003,1.002,1);
+    }
+    body{background:var(--fibre),radial-gradient(120% 80% at 20% 0%,#efe4cd,transparent 60%),var(--ground);color:var(--ink)}
+    body::before{background:radial-gradient(130% 100% at 50% 40%,transparent 55%,rgb(120 80 40/.16))}
+    ::selection{background:#f1c76a;color:var(--ink)}
+    :focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+    .skip{background:var(--page);color:var(--ink);box-shadow:var(--cut)}
+
+    /* 종이 카드 공통: 재단선 + 두께 + 접지·투영 그림자 */
+    .panel,.project,.window,.contact,.pipe,.flow div,details.star,.role,.case{background:var(--fibre),var(--page);border:0;box-shadow:var(--cut),1px 2px 0 var(--edge),var(--contact),var(--cast)}
+    .panel,.case{border-radius:4px 7px 5px 8px}
+    .project{border-radius:6px 9px 7px 10px;transition:transform .35s,box-shadow .35s}
+    .project:hover{border:0;transform:translateY(-3px);box-shadow:var(--cut),1px 3px 0 var(--edge),var(--contact),var(--cast-hi)}
+    .panel .panel,.role,details.star,.pipe,.flow div{--cast:3px 5px 8px rgb(var(--shade)/.18);background:var(--fibre),var(--page2)}
+    .role.mine{background:var(--fibre),#dcebdf;border:0}.role.mine b{color:var(--mint)}
+    .flow div{border:0}
+
+    /* 상단 메뉴: 위에 걸린 종이 띠 */
+    .topbar{background:var(--fibre),#f1e5cd;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;box-shadow:0 1px 0 rgb(var(--shade)/.55),0 3px 2px rgb(var(--shade)/.18),0 10px 18px rgb(var(--shade)/.1)}
+    .brand span{color:var(--orange)}
+    .navlinks a::after{height:3px;border-radius:2px;background:var(--orange)}
+    .nav-cta{border:0;border-radius:4px 6px 4px 7px;color:#fbf3e2;background:var(--mint);box-shadow:var(--cut),1px 2px 0 #1d4b40,var(--contact)}
+    .nav-cta:hover{background:#2f7a68}
+    .progress{height:4px;background:repeating-linear-gradient(90deg,var(--orange) 0 14px,var(--mint) 14px 28px)}
+
+    /* 버튼·칩: 눌리는 판지 */
+    .btn{border:0;border-radius:4px 6px 4px 7px;background:var(--fibre),var(--page);box-shadow:var(--cut),1px 2px 0 var(--edge),var(--contact),var(--cast);transition:transform .08s,box-shadow .08s}
+    .btn:hover{transform:translateY(-2px);border:0}
+    .btn:active{transform:translate(1px,2px);box-shadow:var(--cut),1px 1px 1px rgb(var(--shade)/.4)}
+    .btn.primary{background:var(--mint);color:#fbf3e2;box-shadow:var(--cut),1px 2px 0 #1d4b40,var(--contact),var(--cast)}.btn.primary:hover{background:#2f7a68}
+    .chips li{border:0;background:var(--page);color:var(--sub);border-radius:3px 5px 3px 6px;box-shadow:var(--cut),var(--contact)}
+    .chips li:nth-child(odd){transform:rotate(-1.2deg)}.chips li:nth-child(even){transform:rotate(1deg)}
+    .chips b{color:var(--mint)}
+    .tags li,.stack li{border:0;background:#e7d8bb;color:var(--ink);border-radius:2px 4px 3px 4px;box-shadow:inset 1px 1px 0 #fbf6ea99,0 0 0 1px rgb(var(--shade)/.35)}
+    .filter{border:0;background:var(--page);color:var(--sub);border-radius:4px 6px 4px 7px;box-shadow:var(--cut),var(--contact)}
+    .filter[aria-pressed="true"]{background:var(--mint);color:#fbf3e2;transform:translate(1px,2px);box-shadow:var(--cut),1px 1px 1px rgb(var(--shade)/.4)}
+    .badge{border:0;background:#dcebdf;box-shadow:0 0 0 1px rgb(var(--shade)/.35)}.badge.purple{background:#e6dcef}.badge.blue{background:#dbe4ef}.badge.pink{background:#f1dbe0}.badge.orange{background:#f3e0c4}
+
+    /* 제목: 붙여 놓은 종이 띠 */
+    .idx,.eyebrow{color:var(--orange)}
+    .idx{display:inline-block;background:#f6d98f;color:var(--ink);padding:3px 10px 2px;border-radius:2px;transform:rotate(-1.5deg);box-shadow:var(--cut),var(--contact)}
+    h1 em{color:var(--mint);background:linear-gradient(transparent 62%,#f6d98fcc 62% 92%,transparent 92%)}
+    .statement .hl{color:var(--mint)}
+
+    /* 코드 창: 진한 남색 판지에 인쇄 */
+    .window{background:var(--fibre),#2e3940;border-radius:6px 9px 7px 10px}
+    .window-bar{background:#26313a;border-bottom:1px dashed #f4ead633;color:#d9cdb5}
+    .code{color:#f1e6cf}.code .n{color:#8d9a9f}.code .k{color:#d7c2ff}.code .s{color:#a9e6c9}.code .b{color:#b5d3ff}.code .c{color:#a8b2b4}.code .o{color:#ffd59a}
+    .caret{background:#a9e6c9}
+    .status-line{background:#3c5a4f;border:0;color:#d8f0e3;box-shadow:inset 1px 1px 0 #ffffff1a}
+
+    /* 경력·사실 */
+    .tl time{color:var(--mint)}.tl ul li::before{color:var(--orange)}.tl li{border-top:1px dashed var(--line2)}.fact{border-bottom:1px dashed var(--line2)}
+    .skill:nth-child(1) h3{color:var(--blue)}.skill:nth-child(2) h3{color:var(--mint)}.skill:nth-child(3) h3{color:var(--orange)}.skill:nth-child(4) h3{color:var(--purple)}
+
+    /* 프로젝트 오른쪽: 색지로 만든 작은 무대 + 사진처럼 세운 화면 */
+    .p-visual{background:var(--fibre),var(--stage,#cfe0ea);isolation:isolate}
+    .p-visual::after{content:"";position:absolute;inset:auto -4% -2% -4%;height:34%;z-index:-1;background:var(--fibre),var(--hill,#9fc1b0);
+      clip-path:polygon(0 38%,8% 30%,17% 36%,27% 22%,38% 30%,49% 18%,60% 28%,71% 20%,82% 31%,92% 24%,100% 30%,100% 100%,0 100%);filter:drop-shadow(0 -2px 0 rgb(var(--shade)/.5))}
+    .v-house{--stage:#ddd3ea;--hill:#b7a7d2}.v-oun{--stage:#d3e5f1;--hill:#9fc4dd}.v-welfare{--stage:#d6e0ef;--hill:#a9bddb}.v-office{--stage:#efdcc0;--hill:#d6b386}.v-tug{--stage:#d3e8ea;--hill:#9fcbc6}
+    .p-visual .label{background:var(--page);color:var(--ink);backdrop-filter:none;border-radius:2px;box-shadow:var(--cut),var(--contact);transform:rotate(-1.5deg)}
+    .label.real::before{color:var(--mint)}.label.mock::before{color:var(--orange)}
+    .browser{background:var(--page);border:0;border-radius:4px;padding:8px;box-shadow:var(--cut),1px 2px 0 var(--edge),var(--contact),var(--cast);transform-origin:50% 100%;transform:perspective(1100px) rotateX(4deg);transition:transform .9s var(--paper-up),box-shadow .4s}
+    .project:hover .browser{transform:perspective(1100px) rotateX(0deg) translateY(-6px);box-shadow:var(--cut),1px 2px 0 var(--edge),var(--contact),var(--cast-hi)}
+    .browser-bar{background:transparent;color:var(--muted);padding:0 4px 6px;height:24px}.browser-bar span{background:#e7d8bb;color:var(--sub)}
+    .browser .shot{border-radius:2px;box-shadow:0 0 0 1px rgb(var(--shade)/.4)}
+    .shot{box-shadow:var(--contact),var(--cast)}
+
+    /* 기능 화면 줄: 카드에 꽂아 둔 사진 */
+    .features{background:var(--fibre),var(--page2);border-top:1px dashed var(--line2)}
+    .features.design{background:var(--fibre),#eadfca}
+    .feat-tag,.ao-badge{border:0;color:var(--ink);background:#f6d98f;border-radius:2px;box-shadow:var(--cut)}
+    .design-tag{background:#f0cfae}
+    .feat-row{scrollbar-color:#b89b6e transparent;padding:6px 4px 14px}
+    .feat .shot{border:0;background:var(--page);padding:5px;border-radius:3px;box-shadow:var(--cut),1px 2px 0 var(--edge),var(--contact),3px 6px 10px rgb(var(--shade)/.18);transform-origin:50% 100%;transition:transform .6s var(--paper-up),box-shadow .3s}
+    .feat:nth-child(odd) .shot{transform:rotate(-.6deg)}.feat:nth-child(even) .shot{transform:rotate(.5deg)}
+    .feat .shot:hover{border:0;transform:translateY(-5px) rotate(0);box-shadow:var(--cut),1px 2px 0 var(--edge),var(--contact),var(--cast-hi)}
+    .feat.ph img,.feat.wd img,.feat.ds img{border-radius:2px}
+    .feat.ds .shot{background:var(--page)}
+    .feat figcaption b{color:var(--ink)}
+    .feat-note a,.links a,.links button{color:var(--mint);border-bottom:2px solid #2c716055}.links a:hover,.links button:hover{color:var(--orange)}
+    details.star summary::after{color:var(--orange)}
+    .step i{color:var(--mint)}.step.res i{color:var(--orange)}.step code{background:#e7d8bb;color:var(--ink)}
+
+    /* 에이전트 오피스·문제 해결 */
+    .ao-tabs{border-bottom:1px dashed var(--line2)}.ao-tab{border-radius:3px}.ao-tab[aria-selected="true"]{background:#f6d98f;color:var(--ink);box-shadow:var(--cut)}
+    .ao-view .label{background:var(--page);color:var(--ink);box-shadow:var(--cut);border-radius:2px}
+    .ao-list li::before{color:var(--orange)}.ao-note{border-left:3px solid var(--orange)}
+    .pipe small{color:var(--mint)}.pipe code{color:var(--orange)}.pipe:not(:last-child)::after{border-color:var(--orange)}
+    .case .tagline{color:var(--mint)}.case .fix{border-top:1px dashed var(--line2)}.case .fix b{color:var(--mint)}
+    .flow small{color:var(--orange)}
+
+    /* 연락처: 겹겹이 쌓은 색지 */
+    .contact{position:relative;isolation:isolate;background:none;border:0;border-radius:6px 9px 7px 10px;box-shadow:none}
+    .contact::before,.contact::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;box-shadow:var(--cut),var(--contact),var(--cast)}
+    .contact::before{background:var(--fibre),#f6d98f}
+    .contact::after{background:var(--fibre),#9fc4b4;transform:rotate(-1.8deg) translate(-4px,10px);z-index:-2}
+    .contact p{color:var(--sub)}.mail{color:var(--mint)}
+    footer{border-top:1px dashed var(--line2);color:var(--muted)}
+
+    /* 라이트박스·플레이어·맨 위로 */
+    dialog{color:var(--ink)}dialog::backdrop{background:rgb(40 26 18/.62);backdrop-filter:none}
+    .lb img{border-radius:3px;border:6px solid var(--page);box-shadow:var(--cut),0 30px 60px rgb(20 12 8/.5)}
+    .lb figcaption{color:#f4ead6}
+    .icon-btn{border:0;background:var(--page);color:var(--ink);border-radius:4px;box-shadow:var(--cut),var(--contact)}
+    .play{background:var(--page);border-radius:6px}.play-bar{background:var(--fibre),var(--page2)}.play-bar a{color:var(--mint)}
+    .to-top{border:0;border-radius:4px 6px 4px 7px;background:var(--page);color:var(--mint);box-shadow:var(--cut),var(--contact),var(--cast)}
+
+    /* 히어로 아래 팝업 디오라마 */
+    .hero{position:relative;padding-bottom:150px}
+    .diorama{position:absolute;left:50%;bottom:-6px;width:100vw;max-width:1600px;height:210px;transform:translateX(-50%);pointer-events:none;z-index:-1;clip-path:inset(-240px 0 0 0)}
+    .diorama svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+    .dl{transform-origin:50% 100%;transform-box:fill-box;filter:drop-shadow(1.5px 2px 1px rgb(var(--shade)/.35)) drop-shadow(6px 9px 9px rgb(var(--shade)/.16))}
+    .dl path,.dl rect,.dl circle,.dl ellipse,.dl polygon{stroke:#4a2c22;stroke-width:1.4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+    .dl .lit{fill:none;stroke:#fbf6ea;stroke-width:1.6;opacity:.7}
+    .js .dl{transform:perspective(700px) rotateX(86deg)}
+    .js .dl.up{transform:perspective(700px) rotateX(0deg);transition:transform 1.1s var(--paper-up)}
+    .dl{translate:0 var(--py,0px)}
+    .dl.sway{animation:sway 6s ease-in-out infinite alternate}
+    @keyframes sway{from{rotate:-.6deg}to{rotate:.6deg}}
+
+    /* 스크롤 등장: 접힌 선을 축으로 일어서기 (8~15% 넘쳤다가 멈춤) */
+    .js .reveal{opacity:1;transform-origin:50% 100%;transform:perspective(1200px) rotateX(62deg);transition:transform 1s var(--paper-up)}
+    .js .project.reveal,.js .contact.reveal,.js .panel.career.reveal,.js .ao-stage.reveal{transform:perspective(2400px) rotateX(24deg)}
+    .js .reveal.show,.js .project.reveal.show,.js .contact.reveal.show,.js .panel.career.reveal.show,.js .ao-stage.reveal.show{transform:perspective(1200px) rotateX(0deg)}
+    .js .project.reveal.show:hover{transform:translateY(-3px)}
+
+    @media (max-width:860px){.hero{padding-bottom:130px}.diorama{height:150px}.p-visual::after{height:26%}}
+    @media (max-width:640px){.js .reveal{transform:perspective(1200px) rotateX(40deg)}.js .project.reveal,.js .contact.reveal,.js .panel.career.reveal,.js .ao-stage.reveal{transform:perspective(2400px) rotateX(10deg)}.diorama{height:110px}.hero{padding-bottom:96px}.chips li:nth-child(n){transform:none}.browser{transform:none}}
+    @media print{body{background:var(--page)}.diorama{display:none}.js .reveal{transform:none!important}}
+    @media (prefers-reduced-motion:reduce){.js .reveal,.js .reveal.show,.js .project.reveal,.js .contact.reveal,.js .panel.career.reveal,.js .ao-stage.reveal{transform:none!important}.js .dl{transform:none}.browser{transform:none}}
+  </style>
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -196,6 +344,7 @@
 <span class="n">09</span><span class="c">// 이전 경력: 한전KPS OA 유지보수</span> <span class="caret"></span></div>
         <div class="status-line"><span aria-hidden="true">●</span> 신입 풀스택 포지션 지원 중</div>
       </div>
+    <div class="diorama" aria-hidden="true"><svg viewBox="0 0 1600 210" preserveAspectRatio="xMidYMax slice"><g class="dl" data-p=".5"><path d="M-40 113 Q20 107 80 100 T200 86 Q260 80 320 87 T440 89 Q500 83 560 99 T680 109 Q740 103 800 104 T920 99 Q980 93 1040 100 T1160 101 Q1220 95 1280 97 T1400 93 Q1460 87 1520 91 T1640 88 L1640 230 L-40 230Z" fill="#c3d8c8"/></g><g class="dl sway" data-p=".6"><ellipse cx="1300" cy="40" rx="52" ry="16" fill="#f6eedc"/><ellipse cx="1340" cy="28" rx="30" ry="13" fill="#f6eedc"/><ellipse cx="840" cy="22" rx="34" ry="11" fill="#f6eedc"/></g><g class="dl" data-p=".28"><path d="M-40 117 Q7 111 53 118 T147 118 Q193 112 240 133 T333 148 Q380 142 427 148 T520 147 Q567 141 613 134 T707 122 Q753 116 800 123 T893 125 Q940 119 987 126 T1080 127 Q1127 121 1173 133 T1267 140 Q1313 134 1360 135 T1453 129 Q1500 123 1547 129 T1640 129 L1640 230 L-40 230Z" fill="#9cbfa9"/><rect x="330" y="118" width="42" height="32" fill="#efe2c9"/><polygon points="324,119 351,95 379,119" fill="#b4583a"/><rect x="338" y="126" width="10" height="10" fill="#f2c25c"/><rect x="355" y="131" width="10" height="19" fill="#7d4a33"/><rect x="1120" y="90" width="30" height="70" fill="#d9cdb4"/><rect x="1125" y="98" width="20" height="8" fill="#f2c25c"/><rect x="1125" y="113" width="20" height="8" fill="#4f6f8f"/><rect x="1125" y="128" width="20" height="8" fill="#f2c25c"/><rect x="1125" y="143" width="20" height="8" fill="#4f6f8f"/><rect x="1132" y="76" width="6" height="14" fill="#b4583a"/><rect x="1180" y="140" width="34" height="26" fill="#f0dfbd"/><polygon points="1175,141 1197,122 1219,141" fill="#7a5895"/><rect x="1186" y="147" width="8" height="8" fill="#f2c25c"/><rect x="1200" y="151" width="8" height="15" fill="#7d4a33"/></g><g class="dl" data-p=".08"><path d="M-40 178 Q-2 172 36 174 T113 171 Q151 165 189 173 T265 175 Q304 169 342 172 T418 169 Q456 163 495 169 T571 168 Q609 162 647 176 T724 183 Q762 177 800 183 T876 184 Q915 178 953 174 T1029 163 Q1067 157 1105 170 T1182 178 Q1220 172 1258 178 T1335 178 Q1373 172 1411 169 T1487 159 Q1525 153 1564 166 T1640 172 L1640 230 L-40 230Z" fill="#7da68c"/><rect x="117" y="182" width="7" height="18" fill="#8a5a3c"/><circle cx="110" cy="176" r="12" fill="#5f8f6f"/><circle cx="130" cy="176" r="12" fill="#5f8f6f"/><circle cx="120" cy="165" r="14" fill="#5f8f6f"/><ellipse cx="113" cy="174" rx="3.5" ry="2.2" fill="#d29a3a" transform="rotate(-30 113 174)"/><ellipse cx="126" cy="165" rx="3.5" ry="2.2" fill="#d29a3a" transform="rotate(25 126 165)"/><ellipse cx="129" cy="178" rx="3.5" ry="2.2" fill="#d29a3a" transform="rotate(40 129 178)"/><rect x="467" y="182" width="5" height="14" fill="#8a5a3c"/><circle cx="462" cy="176" r="10" fill="#6d9b77"/><circle cx="478" cy="176" r="10" fill="#6d9b77"/><circle cx="470" cy="167" r="12" fill="#6d9b77"/><ellipse cx="465" cy="174" rx="2.9" ry="1.8" fill="#b4583a" transform="rotate(-30 465 174)"/><ellipse cx="474" cy="167" rx="2.9" ry="1.8" fill="#b4583a" transform="rotate(25 474 167)"/><ellipse cx="477" cy="178" rx="2.9" ry="1.8" fill="#b4583a" transform="rotate(40 477 178)"/><rect x="756" y="183" width="7" height="19" fill="#8a5a3c"/><circle cx="749" cy="176" r="13" fill="#55866a"/><circle cx="771" cy="176" r="13" fill="#55866a"/><circle cx="760" cy="164" r="16" fill="#55866a"/><ellipse cx="753" cy="173" rx="3.8" ry="2.4" fill="#f2c25c" transform="rotate(-30 753 173)"/><ellipse cx="766" cy="164" rx="3.8" ry="2.4" fill="#f2c25c" transform="rotate(25 766 164)"/><ellipse cx="770" cy="178" rx="3.8" ry="2.4" fill="#f2c25c" transform="rotate(40 770 178)"/><rect x="1007" y="183" width="6" height="15" fill="#8a5a3c"/><circle cx="1001" cy="177" r="10" fill="#6d9b77"/><circle cx="1019" cy="177" r="10" fill="#6d9b77"/><circle cx="1010" cy="168" r="12" fill="#6d9b77"/><ellipse cx="1004" cy="175" rx="3.0" ry="1.9" fill="#d29a3a" transform="rotate(-30 1004 175)"/><ellipse cx="1015" cy="168" rx="3.0" ry="1.9" fill="#d29a3a" transform="rotate(25 1015 168)"/><ellipse cx="1018" cy="179" rx="3.0" ry="1.9" fill="#d29a3a" transform="rotate(40 1018 179)"/><rect x="1447" y="182" width="7" height="18" fill="#8a5a3c"/><circle cx="1440" cy="175" r="13" fill="#5f8f6f"/><circle cx="1460" cy="175" r="13" fill="#5f8f6f"/><circle cx="1450" cy="163" r="15" fill="#5f8f6f"/><ellipse cx="1443" cy="172" rx="3.7" ry="2.3" fill="#b4583a" transform="rotate(-30 1443 172)"/><ellipse cx="1456" cy="163" rx="3.7" ry="2.3" fill="#b4583a" transform="rotate(25 1456 163)"/><ellipse cx="1459" cy="177" rx="3.7" ry="2.3" fill="#b4583a" transform="rotate(40 1459 177)"/><rect x="1538" y="191" width="5" height="13" fill="#8a5a3c"/><circle cx="1533" cy="186" r="9" fill="#6d9b77"/><circle cx="1547" cy="186" r="9" fill="#6d9b77"/><circle cx="1540" cy="178" r="10" fill="#6d9b77"/><ellipse cx="1535" cy="185" rx="2.6" ry="1.6" fill="#f2c25c" transform="rotate(-30 1535 185)"/><ellipse cx="1544" cy="178" rx="2.6" ry="1.6" fill="#f2c25c" transform="rotate(25 1544 178)"/><ellipse cx="1546" cy="188" rx="2.6" ry="1.6" fill="#f2c25c" transform="rotate(40 1546 188)"/></g></svg></div>
     </section>
 
     <!-- ABOUT -->
@@ -472,7 +621,7 @@
     // 스크롤 등장
     const reveals = $$('.reveal');
     if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('show'); io.unobserve(e.target); } }), { threshold: .08, rootMargin: '0px 0px -40px 0px' });
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('show'); io.unobserve(e.target); } }), { threshold: 0, rootMargin: '0px 0px -20px 0px' });
       reveals.forEach(el => io.observe(el));
       const nav = $$('.navlinks a');
       const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) nav.forEach(a => a.classList.toggle('active', a.hash === '#' + e.target.id)); }), { rootMargin: '-35% 0px -60% 0px' });
@@ -526,6 +675,18 @@
 
     // 공통: 닫기 버튼, 바깥 클릭 닫기
     $$('dialog').forEach(d => { d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }); });
+
+    // 종이 디오라마: 먼 층부터 차례로 일어서고, 스크롤하면 층마다 조금씩 다르게 움직인다
+    (() => {
+      const layers = $$('.dl'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      layers.forEach((l, i) => setTimeout(() => l.classList.add('up'), still ? 0 : 250 + i * 90));
+      // 같은 묶음에 있는 카드는 0.07초씩 늦게 일어선다
+      $$('.skills,.cases,.pipeline,.flow').forEach(g => [...g.children].forEach((c, i) => c.style.transitionDelay = (i * .07) + 's'));
+      if (still) return;
+      let busy = false;
+      const par = () => { const y = Math.min(scrollY, 900); layers.forEach(l => l.style.setProperty('--py', (y * +l.dataset.p * .25).toFixed(1) + 'px')); busy = false; };
+      addEventListener('scroll', () => { if (!busy) { busy = true; requestAnimationFrame(par); } }, { passive: true });
+    })();
   </script>
 </body>
 </html>
