@@ -291,6 +291,10 @@
     h1{letter-spacing:-.035em;font-weight:800}h2{letter-spacing:-.03em;font-weight:800}.project h3{letter-spacing:-.03em;font-weight:800}
     .statement{letter-spacing:-.02em;font-weight:800}.brand{letter-spacing:0}
     .idx,.eyebrow,.role b,.skill small,.pipe small,.flow small{letter-spacing:.06em}
+    /* 프로젝트 묶음 제목: 교육과정 / 공모전 */
+    .pgroup{display:grid;gap:4px;margin:18px 0 -4px}.pgroup:first-child{margin-top:0}.pgroup[hidden]{display:none}
+    .pgroup h3{font-size:22px;font-weight:800;margin:6px 0 0}.pgroup p{margin:0;color:var(--muted);font-size:14px}
+    .pg-tag{justify-self:start;font-size:12px;font-weight:800;padding:3px 10px;border-radius:2px;background:#cfe0ef;color:var(--ink);box-shadow:var(--cut),var(--contact);transform:rotate(-1.5deg)}.pg-tag.contest{background:#f6d98f}
     /* 히어로 아래 팝업 디오라마 */
     .hero{position:relative;padding-bottom:250px}
     .diorama{position:absolute;left:50%;bottom:-6px;width:100vw;max-width:1600px;height:230px;transform:translateX(-50%);pointer-events:none;z-index:-1;clip-path:inset(-240px 0 0 0)}
@@ -419,7 +423,8 @@
 
       <div class="projects">
         <!-- 하우스테이 -->
-        <article class="project reveal" data-tags="front back" id="housestay">
+        <div class="pgroup" data-group="edu"><span class="pg-tag">교육과정</span><h3>스마트인재개발원 팀 프로젝트</h3><p>헬스케어 AX 서비스 개발과정(2026.06~12)에서 팀으로 기획부터 구현까지 진행한 프로젝트입니다.</p></div>
+        <article class="project reveal" data-tags="front back" id="housestay" data-group="edu">
           <div class="p-body">
             <div class="p-meta"><span class="badge purple">FULL-STACK</span><span>2026.10 ~ 2026.12 · 5인 팀 · 최종 프로젝트</span></div>
             <h3>하우스테이 (OverTime)</h3>
@@ -446,7 +451,7 @@
         </article>
 
         <!-- 오운홈 -->
-        <article class="project reveal" data-tags="back front" id="ounhome">
+        <article class="project reveal" data-tags="back front" id="ounhome" data-group="edu">
           <div class="p-body">
             <div class="p-meta"><span class="badge">BACKEND + 화면 연동</span><span>2026.09.11 ~ 09.29 · 5인 팀 · 팀 우수상</span></div>
             <h3>오운홈 (OunHome)</h3>
@@ -475,7 +480,8 @@
         </article>
 
         <!-- 복지메이트 -->
-        <article class="project reveal" data-tags="front" id="welfare">
+        <div class="pgroup" data-group="contest"><span class="pg-tag contest">공모전 · 대회</span><h3>공모전·대회 출품작</h3><p>교육과정 밖에서 해커톤과 공모전에 직접 참가해 만든 작품입니다.</p></div>
+        <article class="project reveal" data-tags="front" id="welfare" data-group="contest">
           <div class="p-body">
             <div class="p-meta"><span class="badge blue">FRONTEND</span><span>2026.11.17 ~ 11.21 · 팀 · 청년 AI 해커톤 본선</span></div>
             <h3>복지메이트</h3>
@@ -502,7 +508,7 @@
         </article>
 
         <!-- 오피스 게임 -->
-        <article class="project reveal" data-tags="game" id="office-game">
+        <article class="project reveal" data-tags="game" id="office-game" data-group="contest">
           <div class="p-body">
             <div class="p-meta"><span class="badge orange">PERSONAL · AI 에이전트 팀</span><span>2026.11 · 개인 · saaskr 게임 어워드 출품작</span></div>
             <h3>사장님, 면접 보실 시간입니다!</h3>
@@ -529,7 +535,7 @@
         </article>
 
         <!-- 줄다리기 -->
-        <article class="project reveal" data-tags="game" id="tug-game">
+        <article class="project reveal" data-tags="game" id="tug-game" data-group="contest">
           <div class="p-body">
             <div class="p-meta"><span class="badge pink">PERSONAL · AI 에이전트 팀</span><span>2026.11 · 개인 · 1인용 캐주얼 게임</span></div>
             <h3>당겨! 한판</h3>
@@ -656,6 +662,7 @@
       $$('.filter').forEach(x => x.setAttribute('aria-pressed', x === b));
       const f = b.dataset.filter;
       $$('.project').forEach(p => { p.hidden = f !== 'all' && !p.dataset.tags.split(' ').includes(f); if (!p.hidden) p.classList.add('show'); });
+      $$('.pgroup').forEach(g => g.hidden = !$$(`.project[data-group="${g.dataset.group}"]`).some(p => !p.hidden));
     }));
 
     // 에이전트 오피스 탭
