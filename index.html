@@ -291,6 +291,10 @@
     h1{letter-spacing:-.035em;font-weight:800}h2{letter-spacing:-.03em;font-weight:800}.project h3{letter-spacing:-.03em;font-weight:800}
     .statement{letter-spacing:-.02em;font-weight:800}.brand{letter-spacing:0}
     .idx,.eyebrow,.role b,.skill small,.pipe small,.flow small{letter-spacing:.06em}
+    /* 수상 블록 */
+    .award{display:flex;gap:16px;align-items:center;margin:4px 0 18px;padding:12px 14px;background:#fbf3df;border-radius:4px;box-shadow:var(--cut),var(--contact)}
+    .award .shot{flex:0 0 auto;width:66px;padding:0;border:0;background:none;cursor:zoom-in;transform:rotate(-2deg);box-shadow:0 3px 8px rgb(52 72 92/.25)}.award img{display:block;width:100%;height:auto}
+    .award b{font-size:15px}.award p{margin:3px 0 2px;font-size:13px;color:var(--ink)}.award small{font-size:12px;color:var(--muted);line-height:1.5;display:block}
     /* 프로젝트 묶음 제목: 교육과정 / 공모전 */
     .pgroup{display:grid;gap:4px;margin:18px 0 -4px}.pgroup:first-child{margin-top:0}.pgroup[hidden]{display:none}
     .pgroup h3{font-size:22px;font-weight:800;margin:6px 0 0}.pgroup p{margin:0;color:var(--muted);font-size:14px}
@@ -450,7 +454,7 @@
         <!-- 오운홈 -->
         <article class="project reveal" data-tags="back front" id="ounhome" data-group="edu">
           <div class="p-body">
-            <div class="p-meta"><span class="badge">BACKEND + 화면 연동</span><span>2026.09.11 ~ 09.29 · 5인 팀 · 팀 우수상</span></div>
+            <div class="p-meta"><span class="badge">BACKEND + 화면 연동</span><span>2026.09.11 ~ 09.29 · 5인 팀 · 핵심역량 프로젝트 우수상</span></div>
             <h3>오운홈 (OunHome)</h3>
             <p class="p-sub">AI 자세 분석 홈트레이닝과 동네 크루 커뮤니티를 합친 웹 서비스</p>
             <div class="roles">
@@ -464,6 +468,7 @@
               <div class="step"><i>과정</i><p>리다이렉트 주소를 현재 origin 기준으로 계산해 서버에 함께 보내도록 바꿨습니다. 서버 발행 경로와 프론트 구독 경로를 나란히 비교해 prefix 불일치를 찾았고, 같은 이메일 계정은 덮어쓰지 않고 기존 회원에 소셜 계정을 연결했습니다.</p></div>
               <div class="step res"><i>결과</i><p>로그인·채팅이 두 환경에서 이어졌고, 신규 가입자도 이전 대화를 보도록 채팅방 입장 시 기존 메시지 조회 API를 추가했습니다.</p></div>
             </div></details>
+            <div class="award"><button class="shot" type="button" data-gallery="oun-award" data-src="assets/oun-award.webp" data-cap="스마트인재개발원 핵심역량 프로젝트 우수상 (2026.10.08). 생년월일은 가렸습니다."><img src="assets/oun-award.webp" alt="우수상 상장: 실시간 운동 자세교정 및 커뮤니티&amp;랭킹 홈트레이닝 플랫폼" loading="lazy" width="1241" height="1754"></button><div><b>🏅 핵심역량 프로젝트 우수상</b><p>K-Digital Training AI CAMPUS 헬스케어 AX 개발 과정 1회차 · (사)스마트인재개발원 · 2026.10.08</p><small>프로젝트명: 실시간 운동 자세교정 및 커뮤니티&amp;랭킹 홈트레이닝 플랫폼 · 누르면 상장 크게 보기</small></div></div>
             <div class="links"><a href="https://github.com/kangjun4092-creator/smhrd-hc-ounhome" target="_blank" rel="noopener noreferrer">개인 GitHub ↗</a><a href="https://github.com/2026-SMHRD-AIC-HealthAX-1/myhandjava" target="_blank" rel="noopener noreferrer">팀 GitHub ↗</a><a href="https://github.com/kangjun4092-creator/smhrd-hc-prototype" target="_blank" rel="noopener noreferrer">목업·프로토타입 ↗</a><a href="#case-oun">문제 해결 사례 ↓</a></div>
           </div>
           <div class="p-visual v-oun">
