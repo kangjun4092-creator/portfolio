@@ -294,6 +294,7 @@
     /* 수상 블록 */
     .award{display:flex;gap:16px;align-items:center;margin:4px 0 18px;padding:12px 14px;background:#fbf3df;border-radius:4px;box-shadow:var(--cut),var(--contact)}
     .award .shot{flex:0 0 auto;width:66px;padding:0;border:0;background:none;cursor:zoom-in;transform:rotate(-2deg);box-shadow:0 3px 8px rgb(52 72 92/.25)}.award img{display:block;width:100%;height:auto}
+    .award.photo .shot{width:132px;transform:rotate(-1.5deg)}
     .award b{font-size:15px}.award p{margin:3px 0 2px;font-size:13px;color:var(--ink)}.award small{font-size:12px;color:var(--muted);line-height:1.5;display:block}
     /* 프로젝트 묶음 제목: 교육과정 / 공모전 */
     .pgroup{display:grid;gap:4px;margin:18px 0 -4px}.pgroup:first-child{margin-top:0}.pgroup[hidden]{display:none}
@@ -499,6 +500,7 @@
               <div class="step"><i>과정</i><p>업로드 전에 이미지를 긴 변 1568px JPEG로 줄이고(<code>scan.js</code>), 실패 코드(흐림·잘림·읽기 실패·시간 초과)별로 재촬영 안내를 다르게 보여 줬습니다. 모델 응답은 <code>fromModel</code>로 화면 형식에 맞춰 변환했습니다.</p></div>
               <div class="step res"><i>결과</i><p>배포 버전에서 샘플 안내문 사진 1장이 결과 화면까지 이어지는 것을 확인했습니다(11/21 프론트 작업 기록 기준). PDF 업로드·실기기 카메라 촬영은 미확인 항목으로 문서에 남겼습니다.</p></div>
             </div></details>
+            <div class="award photo"><button class="shot" type="button" data-gallery="welfare-hack" data-src="assets/welfare-hackathon.webp" data-cap="2026 서울AI디지털배움터 청년 AI 해커톤 본선 참가 (2026.11.21, 아키스케치 성수)"><img src="assets/welfare-hackathon.webp" alt="청년 AI 해커톤 현수막을 들고 찍은 팀 단체 사진" loading="lazy" width="1600" height="901"></button><div><b>📸 청년 AI 해커톤 본선 참가</b><p>2026 서울AI디지털배움터 청년 AI 해커톤 · 2026.11.21 · 아키스케치 성수</p><small>본선 당일 팀 사진 · 누르면 크게 보기</small></div></div>
             <div class="links"><a href="https://bokji-mate.vercel.app" target="_blank" rel="noopener noreferrer">서비스 보기 ↗</a><a href="https://github.com/abo0517/Dark_Magic_Lab" target="_blank" rel="noopener noreferrer">팀 GitHub ↗</a><a href="#case-welfare">문제 해결 사례 ↓</a></div>
           </div>
           <div class="p-visual v-welfare">
