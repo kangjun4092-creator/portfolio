@@ -621,7 +621,7 @@
     // 스크롤 등장
     const reveals = $$('.reveal');
     if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('show'); io.unobserve(e.target); } }), { threshold: 0, rootMargin: '0px 0px -20px 0px' });
+      const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('show', e.isIntersecting)), { threshold: 0 });
       reveals.forEach(el => io.observe(el));
       const nav = $$('.navlinks a');
       const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) nav.forEach(a => a.classList.toggle('active', a.hash === '#' + e.target.id)); }), { rootMargin: '-35% 0px -60% 0px' });
@@ -679,7 +679,10 @@
     // 종이 디오라마: 먼 층부터 차례로 일어서고, 스크롤하면 층마다 조금씩 다르게 움직인다
     (() => {
       const layers = $$('.dl'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      layers.forEach((l, i) => setTimeout(() => l.classList.add('up'), still ? 0 : 250 + i * 90));
+      let timers = [];
+      const rise = on => { timers.forEach(clearTimeout); timers = layers.map((l, i) => setTimeout(() => l.classList.toggle('up', on), on && !still ? 150 + i * 90 : 0)); };
+      if ('IntersectionObserver' in window && !still) new IntersectionObserver(es => rise(es[0].isIntersecting), { threshold: 0 }).observe($('.diorama'));
+      else rise(true);
       // 같은 묶음에 있는 카드는 0.07초씩 늦게 일어선다
       $$('.skills,.cases,.pipeline,.flow').forEach(g => [...g.children].forEach((c, i) => c.style.transitionDelay = (i * .07) + 's'));
       if (still) return;
