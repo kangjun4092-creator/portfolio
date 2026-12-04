@@ -329,7 +329,7 @@
     .pages{position:fixed;left:0;right:0;bottom:0;z-index:1}
     .page{position:absolute;inset:0;display:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:26px 0 96px;scrollbar-color:var(--line2) transparent}
     .page.active{display:flex}
-    .pg{width:min(1160px,calc(100% - 40px));margin:auto}
+    .pg{width:min(1160px,calc(100% - 200px));margin:auto}
     .pg > .hero{padding:12px 0 28px;margin:0 auto;width:100%}
     .pg > .stats{width:100%;padding:0}
     .pg > .head{margin-top:0}
@@ -340,10 +340,10 @@
     @keyframes pg-next{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:none}}
     @keyframes pg-prev{from{opacity:0;transform:translateX(-70px)}to{opacity:1;transform:none}}
     /* 좌·우 가장자리 화살표 (눌러도 되고, 화면 반쪽을 눌러도 됨) */
-    .pg-arrow{position:fixed;top:50%;z-index:26;width:44px;height:64px;margin-top:-32px;display:grid;place-items:center;border:2px solid var(--line2);border-radius:2px;background:#140e19cc;color:var(--mint);font:700 22px var(--font-pixel);cursor:pointer;box-shadow:3px 3px 0 var(--px-out);transition:transform .15s var(--ease-out),background .2s,opacity .2s}
-    .pg-arrow:hover{background:var(--mint);color:#2b1c05}
-    .pg-arrow.prev{left:10px}.pg-arrow.next{right:10px}
-    .pg-arrow:active{transform:translateY(2px)}
+    .pg-arrow{position:fixed;top:50%;z-index:26;width:72px;height:112px;margin-top:-56px;display:grid;place-items:center;border:3px solid var(--gold-deep);border-radius:3px;background:var(--mint);color:#2b1c05;font:700 52px/1 var(--font-pixel);padding:0 0 6px;cursor:pointer;box-shadow:5px 5px 0 var(--px-out);transition:transform .15s var(--ease-out),background .2s,opacity .2s}
+    .pg-arrow:hover{background:#ffd976;transform:scale(1.07)}
+    .pg-arrow.prev{left:14px}.pg-arrow.next{right:14px}
+    .pg-arrow:active{transform:translate(2px,3px);box-shadow:2px 2px 0 var(--px-out)}
     .pg-arrow[disabled]{opacity:.25;pointer-events:none}
     .pg-bar{position:fixed;left:0;right:0;bottom:0;height:5px;z-index:27;background:#ffffff10}
     .pg-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--accent2));transition:width .55s var(--ease-out)}
@@ -353,9 +353,49 @@
     .pg-hint.on{opacity:1;transform:translateX(-50%)}
     html.pages-mode .filters{display:none}
     html.pages-mode footer{margin-top:28px}
-    @media (max-width:860px){.pg-arrow{width:36px;height:52px;margin-top:-26px;font-size:18px}.pg-arrow.prev{left:4px}.pg-arrow.next{right:4px}}
-    @media (max-width:640px){.pg-arrow{top:auto;bottom:12px;margin-top:0;width:42px;height:42px;opacity:1}.pg-arrow.prev{left:auto;right:60px}.pg-arrow.next{right:12px}.pg-hint{white-space:normal;width:calc(100% - 28px);text-align:center;bottom:50px}.pg-count{left:12px;bottom:14px}.page{padding-bottom:84px}}
+    @media (max-width:860px){.pg{width:calc(100% - 40px)}.pg-arrow{top:auto;bottom:14px;margin-top:0;width:62px;height:62px;font-size:40px;padding-bottom:4px}.pg-arrow.prev{left:auto;right:84px}.pg-arrow.next{right:16px}.page{padding-bottom:100px}}
+    @media (max-width:640px){.pg-hint{white-space:normal;width:calc(100% - 28px);text-align:center;bottom:90px}.pg-count{left:12px;bottom:22px}.pg-arrow{bottom:12px;width:58px;height:58px}.pg-arrow.prev{right:78px}.pg-arrow.next{right:12px}}
     @media (prefers-reduced-motion:reduce){.page.enter-next .pg,.page.enter-prev .pg{animation:none}}
+
+    /* 프로젝트 제목 장: 제목을 크게 */
+    .page.p-title .pg{width:min(1240px,calc(100% - 200px))}
+    .p-title .head{max-width:none;margin:0}
+    .p-title .idx{font-size:clamp(20px,2.4vw,34px)}.p-title .idx::before{width:20px;height:20px;box-shadow:5px 5px 0 var(--gold-deep)}
+    .p-title h2{font-size:clamp(76px,16vw,230px);line-height:1.02;margin:.12em 0 .18em;letter-spacing:-.045em}
+    .p-title .head p{font-size:clamp(18px,2.1vw,28px);max-width:900px;line-height:1.6}
+    /* 목록 장: 프로젝트 카드(누르면 팝업) */
+    .p-list .pgroup{margin:0 0 6px}.p-list .pgroup h3{font-size:clamp(30px,4vw,54px);margin:.3em 0 .1em;letter-spacing:-.035em}
+    .p-list .pgroup p{font-size:clamp(14px,1.5vw,18px)}.p-list .pg-tag{font-size:14px;padding:6px 14px}
+    .pcards{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-top:22px}
+    .pcards[data-n="4"]{grid-template-columns:repeat(4,1fr);gap:16px}
+    .pc{display:flex;flex-direction:column;text-align:left;padding:0;border:2px solid var(--line2);border-radius:4px;background:linear-gradient(180deg,#2b1f2e,#241829);color:var(--text);cursor:pointer;overflow:hidden;box-shadow:6px 6px 0 var(--px-out);transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out),border-color .2s}
+    .pc:hover,.pc:focus-visible{transform:translate(-3px,-4px);border-color:var(--mint);box-shadow:10px 11px 0 var(--px-out),0 0 40px rgba(255,201,74,.18)}
+    .pc:active{transform:translate(2px,2px);box-shadow:3px 3px 0 var(--px-out)}
+    .pc-img{display:block;aspect-ratio:16/9;overflow:hidden;background:#0d0a11;border-bottom:2px solid var(--line2)}
+    .pc-img img{width:100%;height:100%;object-fit:cover;object-position:top;transition:transform .8s var(--ease-out)}
+    .pc:hover .pc-img img{transform:scale(1.06)}
+    .pc-body{display:flex;flex-direction:column;gap:9px;padding:16px 18px 18px;flex:1}
+    .pc-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--muted)}.pc-meta .badge{font-size:11px}
+    .pc-title{font:800 clamp(20px,2vw,26px)/1.25 var(--font-display);letter-spacing:-.03em}
+    .pcards[data-n="4"] .pc-title{font-size:clamp(17px,1.6vw,21px)}
+    .pc-sub{color:var(--sub);font-size:14px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .pcards[data-n="4"] .pc-sub{font-size:13px}
+    .pc-more{margin-top:auto;padding-top:6px;font:400 13px var(--font-pixel);color:var(--mint)}
+    /* 프로젝트 팝업 */
+    .pj-dialog{width:min(1240px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);margin:auto;padding:0;border:2px solid var(--accent2);border-radius:6px;background:var(--bg);color:var(--text);box-shadow:10px 10px 0 var(--px-out),0 0 90px rgba(155,92,255,.3);overflow:hidden}
+    .pj-dialog[open]{display:flex;flex-direction:column;animation:pj-in .45s var(--ease-out)}
+    @keyframes pj-in{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+    .pj-dialog::backdrop{background:rgba(10,6,14,.84)}
+    .pj-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 18px;background:#271a29;border-bottom:2px solid var(--line2);flex:none}
+    .pj-title{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pj-close{flex:none;padding:10px 18px;border:2px solid var(--gold-deep);border-radius:3px;background:var(--mint);color:#2b1c05;font:400 14px var(--font-pixel);cursor:pointer;box-shadow:0 3px 0 var(--gold-deep);transition:transform .12s,box-shadow .12s,background .2s}
+    .pj-close:hover{background:#ffd976}.pj-close:active{transform:translateY(2px);box-shadow:0 1px 0 var(--gold-deep)}
+    .pj-body{overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain}
+    .pj-body .project{border:0;border-radius:0;box-shadow:none;transform:none!important;opacity:1!important}
+    .pj-body .project:hover{transform:none;box-shadow:none;border:0}
+    @media (max-width:1100px){.pcards[data-n="4"]{grid-template-columns:repeat(2,1fr)}.page.p-title .pg{width:calc(100% - 40px)}}
+    @media (max-width:640px){.pcards,.pcards[data-n="4"]{grid-template-columns:1fr}.p-title h2{font-size:clamp(64px,22vw,120px)}.pj-dialog{width:calc(100vw - 12px);max-height:calc(100vh - 12px)}}
+    @media (prefers-reduced-motion:reduce){.pj-dialog[open]{animation:none}.pc,.pc-img img{transition:none}}
 
   </style>
 </head>
@@ -834,14 +874,41 @@
 
 </script>
 <script>
-/* 페이지 넘김 모드: 섹션 내용을 장(page)으로 다시 나눠 담고, 화면 오른쪽 절반을 누르면 다음 장·왼쪽 절반은 이전 장으로 */
+/* 페이지 넘김 모드: 섹션 내용을 장(page)으로 다시 나눠 담고, 화면 오른쪽 절반을 누르면 다음 장·왼쪽 절반은 이전 장으로.
+   프로젝트는 목록 카드로 보여 주고, 카드를 누르면 팝업(닫기 버튼 있음)으로 자세한 내용을 연다. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = document.documentElement, main = $('#main'), topbar = $('.topbar');
   if (!main) return;
   root.classList.add('pages-mode');
 
-  // 1) 장 구성: 선택자 묶음 하나가 한 장. 프로젝트는 카드 하나가 한 장이고, 묶음 제목(교육과정·공모전)은 그 묶음 첫 카드 장에 붙는다.
+  // ── 프로젝트 카드 원본은 보관함에 두고, 팝업을 열 때만 꺼내 쓴다
+  const store = document.createElement('div'); store.className = 'pj-store'; store.hidden = true; document.body.append(store);
+  const arts = $$('#projects .project'); const artById = {};
+  const cardData = arts.map(a => {
+    artById[a.id] = a;
+    const badge = $('.p-meta .badge', a), metaSpans = $$('.p-meta > span', a);
+    const img = $('.p-visual .shot img', a);
+    return { id: a.id, group: a.dataset.group, badge: badge ? badge.textContent : '', badgeCls: badge ? badge.className : 'badge',
+      meta: metaSpans.length ? metaSpans[metaSpans.length - 1].textContent : '', title: $('h3', a).textContent, sub: ($('.p-sub', a) || {}).textContent || '',
+      img: img ? img.getAttribute('src') : '' };
+  });
+  arts.forEach(a => store.append(a));
+  const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cardsFor = g => {
+    const wrap = document.createElement('div'); wrap.className = 'pcards';
+    const list = cardData.filter(c => c.group === g); wrap.dataset.n = list.length;
+    list.forEach(c => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pc'; b.dataset.open = c.id; b.setAttribute('aria-haspopup', 'dialog');
+      b.innerHTML = '<span class="pc-img"><img src="' + esc(c.img) + '" alt="" loading="lazy"></span>' +
+        '<span class="pc-body"><span class="pc-meta"><span class="' + esc(c.badgeCls) + '">' + esc(c.badge) + '</span><span class="pc-date">' + esc(c.meta) + '</span></span>' +
+        '<strong class="pc-title">' + esc(c.title) + '</strong><span class="pc-sub">' + esc(c.sub) + '</span><span class="pc-more">자세히 보기 +</span></span>';
+      wrap.append(b);
+    });
+    return wrap;
+  };
+
+  // ── 장 구성: 선택자 묶음 하나가 한 장
   const groups = [
     ['.hero', '.stats'],
     ['#about > .head', '#about > .about'],
@@ -849,34 +916,41 @@
     ['#about > .skills'],
     ['#projects > .head']
   ];
-  const arts = $$('#projects .project');
-  arts.forEach(a => {
-    const g = [];
-    const prev = a.previousElementSibling;
-    if (prev && prev.classList.contains('pgroup')) g.push(prev);
-    g.push(a); groups.push(g);
-  });
+  $$('#projects .pgroup').forEach(pg => groups.push([pg, cardsFor(pg.dataset.group)]));
   groups.push(['#ai > *'], ['#problem > *'], ['#contact > *', 'footer']);
 
-  const pages = $('.pages') || document.createElement('div');
+  const pages = document.createElement('div');
   pages.className = 'pages'; pages.setAttribute('role', 'region'); pages.setAttribute('aria-label', '페이지 형식 포트폴리오');
   const pageEls = [];
-  groups.forEach(g => {
+  groups.forEach((g, gi) => {
     const page = document.createElement('div'); page.className = 'page';
     const inner = document.createElement('div'); inner.className = 'pg'; page.append(inner);
-    g.forEach(sel => {
-      const els = typeof sel === 'string' ? $$(sel) : [sel];
-      els.forEach(el => inner.append(el));
-    });
+    g.forEach(sel => { (typeof sel === 'string' ? $$(sel) : [sel]).forEach(el => inner.append(el)); });
+    if (gi === 4) page.classList.add('p-title');     // 프로젝트 제목 장: 제목을 크게
+    if (g.length === 2 && g[1] instanceof Element && g[1].classList && g[1].classList.contains('pcards')) page.classList.add('p-list');
     pageEls.push(page); pages.append(page);
   });
-  // 비어 버린 섹션 껍데기는 숨기고, 장 컨테이너를 본문 뒤에 붙인다
   $$('main > section').forEach(sec => { sec.hidden = true; });
   document.body.append(pages);
   const fit = () => { pages.style.top = topbar.offsetHeight + 'px'; };
   fit(); addEventListener('resize', fit);
 
-  // 2) 이동
+  // ── 프로젝트 팝업
+  const dlg = document.createElement('dialog'); dlg.className = 'pj-dialog'; dlg.setAttribute('aria-label', '프로젝트 자세히 보기');
+  dlg.innerHTML = '<div class="pj-bar"><span class="pj-title pxl"></span><button type="button" class="pj-close" data-close aria-label="팝업 닫기">✕ 닫기</button></div><div class="pj-body"></div>';
+  document.body.append(dlg);
+  const pjBody = $('.pj-body', dlg), pjTitle = $('.pj-title', dlg);
+  function openProject(id) {
+    const a = artById[id]; if (!a) return;
+    pjBody.append(a); a.classList.add('show'); a.hidden = false;
+    pjTitle.textContent = a.querySelector('h3').textContent;
+    if (!dlg.open) dlg.showModal();
+    pjBody.scrollTop = 0;
+  }
+  dlg.addEventListener('close', () => { const a = $('.project', pjBody); if (a) store.append(a); });
+  dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
+
+  // ── 이동
   const n = pageEls.length; let cur = -1;
   const bar = document.createElement('div'); bar.className = 'pg-bar'; bar.innerHTML = '<i></i>';
   const count = document.createElement('div'); count.className = 'pg-count'; count.setAttribute('aria-hidden', 'true');
@@ -898,14 +972,14 @@
     bPrev.disabled = i === 0; bNext.disabled = i === n - 1;
     const h = '#' + (i + 1);
     if (location.hash !== h) history.replaceState(null, '', h);
-    // 현재 장에 있는 숫자 띠는 들어올 때마다 다시 센다
     document.dispatchEvent(new CustomEvent('pageenter', { detail: { index: i, page: pageEls[i] } }));
   }
   const next = () => go(cur + 1, 'next'), prev = () => go(cur - 1, 'prev');
 
-  // 3) 입력: 화면 반쪽 클릭, 키보드, 가장자리 버튼, 스와이프
-  const interactive = 'a,button,summary,details,input,select,textarea,label,dialog,.shot,.filter,.feat-row,[data-gallery],[data-play],[role=tab],[role=button]';
+  // ── 입력: 화면 반쪽 클릭, 키보드, 화살표 버튼, 스와이프
+  const interactive = 'a,button,summary,details,input,select,textarea,label,dialog,.shot,.filter,.feat-row,[data-gallery],[data-play],[role=tab],[role=button],.pc';
   document.addEventListener('click', e => {
+    const card = e.target.closest('.pc'); if (card) { openProject(card.dataset.open); return; }
     if (e.defaultPrevented || e.button !== 0) return;
     if (e.target.closest(interactive)) return;
     if (!e.target.closest('.pages')) return;
@@ -924,14 +998,16 @@
   let sx = 0, sy = 0, st = 0, sOK = false;
   addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); sOK = !e.target.closest('.feat-row,dialog,input,textarea'); }, { passive: true });
   addEventListener('touchend', e => {
-    if (!sOK) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (!sOK || document.querySelector('dialog[open]')) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - st < 700) (dx < 0) ? next() : prev();
   }, { passive: true });
 
-  // 4) 안쪽 링크(#about, #housestay …)는 해당 장으로 이동
+  // ── 안쪽 링크(#about, #ai …)는 해당 장으로. 프로젝트 id는 그 목록 장으로 가서 팝업을 연다
   const named = { top: 0, about: 1, projects: 4, ai: n - 3, problem: n - 2, contact: n - 1 };
+  const listPage = g => pageEls.findIndex(p => p.querySelector('.pgroup[data-group="' + g + '"]'));
   const pageOf = id => {
     if (id in named) return named[id];
+    if (artById[id]) return listPage(artById[id].dataset.group);
     const el = document.getElementById(id); const pg = el && el.closest('.page');
     return pg ? pageEls.indexOf(pg) : -1;
   };
@@ -940,28 +1016,27 @@
     const id = decodeURIComponent(a.getAttribute('href').slice(1)); if (!id) return;
     const idx = pageOf(id); if (idx < 0) return;
     e.preventDefault();
+    if (dlg.open) dlg.close();
     go(idx);
-    const el = document.getElementById(id);
-    if (el && el.closest('.page') && idx !== named[id]) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30);
+    if (artById[id]) setTimeout(() => openProject(id), 250);
   });
   addEventListener('hashchange', () => { const m = /^#(\d+)$/.exec(location.hash); if (m) go(+m[1] - 1); });
 
-  // 숫자 띠: 1장에 들어올 때마다 0에서 다시 센다
+  // ── 숫자 띠: 1장에 들어올 때마다 0에서 다시 센다
   document.addEventListener('pageenter', e => {
-    const st = $('.stats', e.detail.page); if (!st) return;
-    st.classList.add('show');
+    const stt = $('.stats', e.detail.page); if (!stt) return;
+    stt.classList.add('show');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    $$('[data-count]', st).forEach(el => {
+    $$('[data-count]', stt).forEach(el => {
       const to = parseFloat(el.dataset.to), t0 = performance.now() + 350, dur = 1500; el.textContent = '0';
       const tick = now => { const p = Math.min(Math.max((now - t0) / dur, 0), 1); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 4))).toLocaleString('ko-KR'); if (p < 1) requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
     });
   });
 
-  // 5) 시작: 주소의 #번호, 없으면 첫 장
+  // ── 시작: 주소의 #번호, 없으면 첫 장. 처음 한 번만 조작법 안내
   const m0 = /^#(\d+)$/.exec(location.hash);
   go(m0 ? +m0[1] - 1 : 0, 'next');
-  // 처음 한 번만 조작법 안내
   setTimeout(() => { hint.classList.add('on'); setTimeout(() => hint.classList.remove('on'), 4200); }, 900);
 })();
 
