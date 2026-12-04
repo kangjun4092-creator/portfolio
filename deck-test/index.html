@@ -777,7 +777,7 @@
     if ('IntersectionObserver' in window && !still) {
       let done = false;
       new IntersectionObserver((es, o) => es.forEach(e => {
-        if (e.isIntersecting) { stats.classList.add('show'); if (!done) { done = true; runCounts(); } }
+        if (e.isIntersecting) { stats.classList.add('show'); if (!done && !document.documentElement.classList.contains('pages-mode')) { done = true; runCounts(); } }
       }), { threshold: 0.3 }).observe(stats);
     } else { stats.classList.add('show'); runCounts(); }
   }
